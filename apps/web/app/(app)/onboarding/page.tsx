@@ -60,20 +60,20 @@ export default function Onboarding() {
           <div className="hidden h-[160px] w-full items-center justify-center lg:flex">
             <Image src="/figma/kyc-doc.png" alt="" width={144} height={144} className="mix-blend-luminosity" />
           </div>
-          <ol className="flex w-full flex-row justify-around gap-[24px] px-0 lg:flex-col lg:items-center lg:px-[40px]" aria-label="Progress">
+          <ol className="flex w-full flex-row justify-around gap-[8px] sm:gap-[24px] px-0 lg:flex-col lg:items-center lg:px-[40px]" aria-label="Progress">
             {STEPS.map((s, i) => {
               const done = i < at || (kyc.step === 'DONE' && i <= at);
               const now = i === at && !done;
               return (
-                <li key={s.key} aria-current={now ? 'step' : undefined} className={clsx('flex flex-col items-center gap-[8px]', !done && !now && (i === at + 1 ? 'opacity-50' : 'opacity-40'))}>
+                <li key={s.key} aria-current={now ? 'step' : undefined} className={clsx('flex min-w-0 flex-1 flex-col items-center gap-[8px] lg:flex-none', !done && !now && (i === at + 1 ? 'opacity-50' : 'opacity-40'))}>
                   <Image src={done ? '/figma/tick-done.svg' : now ? '/figma/tick-bold.svg' : '/figma/tick-linear.svg'} alt="" width={27} height={27} className="size-[27.3px]" />
-                  <span className={clsx('whitespace-nowrap text-center text-[14px] lg:text-[20px]', done ? 'font-medium text-[rgba(0,0,0,0.43)]' : now ? 'font-medium text-[#33a7f5]' : 'text-black')}>{s.label}</span>
+                  <span className={clsx('text-center text-[12px] leading-tight sm:text-[14px] lg:whitespace-nowrap lg:text-[20px]', done ? 'font-medium text-[rgba(0,0,0,0.43)]' : now ? 'font-medium text-[#33a7f5]' : 'text-black')}>{s.label}</span>
                 </li>
               );
             })}
           </ol>
           <p className="hidden w-full justify-center text-center text-[16px] text-[#171918] lg:flex">
-            <span className="w-[379px]">We’ll use this number for verification and messages about your account.</span>
+            <span className="max-w-[379px]">We’ll use this number for verification and messages about your account.</span>
           </p>
         </div>
 

@@ -32,7 +32,7 @@ export default function Page() {
       }
     >
       <div className="flex w-full flex-col items-start gap-[16px]">
-        <div className="flex w-full items-start gap-[16px]">
+        <div className="grid w-full grid-cols-1 items-start gap-[16px] sm:grid-cols-2 [&>*]:min-w-0">
           <AuthField label="First Name" placeholder="Enter first name" autoComplete="given-name" maxLength={120} value={v.firstName} onChange={set('firstName')} error={f.fieldErrors.firstName} />
           <AuthField label="Last Name" placeholder="Enter last name" autoComplete="family-name" maxLength={120} value={v.lastName} onChange={set('lastName')} error={f.fieldErrors.lastName} />
         </div>
