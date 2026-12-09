@@ -1,0 +1,135 @@
+import { z } from 'zod';
+import {
+  BENEFICIARY_CATEGORIES,
+  DESTINATION_TYPES,
+  ID_TYPES,
+  RULE_METHODS,
+  WALLET_CATEGORIES,
+} from './enums';
+
+const name = z.string().trim().min(2, 'Use at least 2 characters').max(120, 'Use at most 120 characters');
+const email = z.string().trim().toLowerCase().email('Enter a valid email address').max(254);
+const password = z
+  .string()
+  .min(8, 'Use at least 8 characters')
+  .max(128)
+  .regex(/[A-Za-z]/, 'Include a letter')
+  .regex(/\d/, 'Include a number');
+const kobo = z.number().int().positive().max(1_000_000_000_00);
+const uuid = z.string().uuid();
+
+export const registerSchema = z
+  .object({ firstName: name, lastName: name, email, password, confirmPassword: z.string() })
+  .refine((v) => v.password === v.confirmPassword, { path: ['confirmPassword'], message: 'Passwords do not match' });
+export type RegisterInput = z.infer<typeof registerSchema>;
+
+export const loginSchema = z.object({ email, password: z.string().min(1, 'Enter your password').max(128) });
+export type LoginInput = z.infer<typeof loginSchema>;
+
+export const verifyEmailSchema = z.object({ email, code: z.string().regex(/^\d{6}$/, 'Enter the 6-digit code') });
+export const resendCodeSchema = z.object({ email });
+export const forgotPasswordSchema = z.object({ email });
+export const resetPasswordSchema = z
+  .object({ email, code: z.string().regex(/^\d{6}$/, 'Enter the 6-digit code'), password, confirmPassword: z.string() })
+  .refine((v) => v.password === v.confirmPassword, { path: ['confirmPassword'], message: 'Passwords do not match' });
+export const changePasswordSchema = z.object({ currentPassword: z.string().min(1).max(128), newPassword: password });
+
+export const profileSchema = z.object({
+  country: z.literal('NG', { message: 'Only Nigeria is available right now' }).optional(),
+  phoneNumber: z
+    .string()
+    .transform((v) => v.replace(/[\s-]/g, '').replace(/^\+234/, '0'))
+    .pipe(z.string().regex(/^0\d{10}$/, 'Enter an 11-digit Nigerian phone number'))
+    .optional(),
+  expectedSalaryDay: z.number().int().min(1).max(31).optional(),
+  emailNotifications: z.boolean().optional(),
+});
+export type ProfileInput = z.infer<typeof profileSchema>;
+
+export const kycIdentitySchema = z.object({
+  idType: z.enum(ID_TYPES),
+  idNumber: z.string().regex(/^\d{11}$/, 'BVN and NIN are 11 digits'),
+  dateOfBirth: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD').optional(),
+});
+export type KycIdentityInput = z.infer<typeof kycIdentitySchema>;
+
+export const kycLivenessSchema = z.object({
+  /** base64 JPEG without the data: prefix */
+  selfieImage: z.string().min(1000, 'Selfie image is missing').max(4_000_000, 'Selfie image is too large'),
+});
+
+export const walletSchema = z.object({
+  name,
+  category: z.enum(WALLET_CATEGORIES),
+  targetKobo: kobo.nullable().optional(),
+  description: z.string().trim().max(500).nullable().optional(),
+});
+export type WalletInput = z.infer<typeof walletSchema>;
+
+export const walletWithdrawSchema = z.object({ amountKobo: kobo });
+
+export const resolveAccountSchema = z.object({
+  bankCode: z.string().min(2).max(10),
+  accountNumber: z.string().regex(/^\d{10}$/, 'Account numbers are 10 digits'),
+});
+
+export const beneficiarySchema = resolveAccountSchema.extend({
+  name,
+  category: z.enum(BENEFICIARY_CATEGORIES),
+  narration: z.string().trim().max(100).nullable().optional(),
+});
+export type BeneficiaryInput = z.infer<typeof beneficiarySchema>;
+export const beneficiaryUpdateSchema = z.object({
+  name: name.optional(),
+  category: z.enum(BENEFICIARY_CATEGORIES).optional(),
+  narration: z.string().trim().max(100).nullable().optional(),
+});
+
+export const ruleSchema = z
+  .object({
+    name,
+    destinationType: z.enum(DESTINATION_TYPES),
+    destinationId: uuid,
+    method: z.enum(RULE_METHODS),
+    /** kobo for FIXED, basis points (1% = 100) for PERCENT */
+    value: z.number().int().positive(),
+    priority: z.number().int().min(1).max(10),
+  })
+  .refine((v) => v.method !== 'PERCENT' || v.value <= 10_000, { path: ['value'], message: 'A percentage cannot exceed 100%' });
+export type RuleInput = z.infer<typeof ruleSchema>;
+
+export const listQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(20),
+  search: z.string().trim().max(100).optional(),
+});
+
+export const transactionQuerySchema = listQuerySchema.extend({
+  kind: z.string().optional(),
+  status: z.string().optional(),
+  walletId: uuid.optional(),
+  beneficiaryId: uuid.optional(),
+  direction: z.enum(['in', 'out']).optional(),
+  from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+});
+
+export const adminTestPayInSchema = z.object({ userId: uuid, amountKobo: kobo, narration: z.string().max(100).optional() });
+export const adminKycDecisionSchema = z.object({
+  decision: z.enum(['APPROVED', 'REJECTED', 'ACTION_REQUIRED']),
+  reason: z.string().trim().min(5, 'Give a reason of at least 5 characters').max(300),
+});
+
+export interface Paginated<T> {
+  items: T[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
+
+export interface ApiError {
+  code: string;
+  message: string;
+  fields?: Record<string, string>;
+}
