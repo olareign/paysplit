@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  WALLET_COLORS,
   BENEFICIARY_CATEGORIES,
   DESTINATION_TYPES,
   ID_TYPES,
@@ -15,33 +16,51 @@ const password = z
   .max(128)
   .regex(/[A-Za-z]/, 'Include a letter')
   .regex(/\d/, 'Include a number');
+/** Nigerian mobile number to the stored 11-digit form: spaces/dashes dropped, +234 or 234 becomes 0. */
+export function normalisePhone(raw: string): string | null {
+  const v = raw.replace(/[\s-]/g, '').replace(/^\+?234(?=\d{10}$)/, '0');
+  return /^0\d{10}$/.test(v) ? v : null;
+}
+
+const code = z.string().regex(/^\d{6}$/, 'Enter the 6-digit code');
+
 const kobo = z.number().int().positive().max(1_000_000_000_00);
 const uuid = z.string().uuid();
 
-export const registerSchema = z
-  .object({ firstName: name, lastName: name, email, password, confirmPassword: z.string() })
-  .refine((v) => v.password === v.confirmPassword, { path: ['confirmPassword'], message: 'Passwords do not match' });
+/** Sign-up takes no password (per the design): the password is set right after the email code. */
+export const registerSchema = z.object({ firstName: name, lastName: name, email });
 export type RegisterInput = z.infer<typeof registerSchema>;
 
-export const loginSchema = z.object({ email, password: z.string().min(1, 'Enter your password').max(128) });
+export const loginSchema = z.object({
+  email,
+  password: z.string().min(1, 'Enter your password').max(128),
+  /** "Remember for 30 days" on the sign-in modal. */
+  remember: z.boolean().default(false),
+});
 export type LoginInput = z.infer<typeof loginSchema>;
 
-export const verifyEmailSchema = z.object({ email, code: z.string().regex(/^\d{6}$/, 'Enter the 6-digit code') });
+export const verifyEmailSchema = z.object({ email, code });
 export const resendCodeSchema = z.object({ email });
 export const forgotPasswordSchema = z.object({ email });
 export const resetPasswordSchema = z
-  .object({ email, code: z.string().regex(/^\d{6}$/, 'Enter the 6-digit code'), password, confirmPassword: z.string() })
+  .object({ email, code, password, confirmPassword: z.string() })
   .refine((v) => v.password === v.confirmPassword, { path: ['confirmPassword'], message: 'Passwords do not match' });
+export const setPasswordSchema = z
+  .object({ password, confirmPassword: z.string() })
+  .refine((v) => v.password === v.confirmPassword, { path: ['confirmPassword'], message: 'Passwords do not match' });
+export type SetPasswordInput = z.infer<typeof setPasswordSchema>;
 export const changePasswordSchema = z.object({ currentPassword: z.string().min(1).max(128), newPassword: password });
 
 export const profileSchema = z.object({
   country: z.literal('NG', { message: 'Only Nigeria is available right now' }).optional(),
   phoneNumber: z
     .string()
-    .transform((v) => v.replace(/[\s-]/g, '').replace(/^\+234/, '0'))
-    .pipe(z.string().regex(/^0\d{10}$/, 'Enter an 11-digit Nigerian phone number'))
+    .transform((v) => normalisePhone(v) ?? v)
+    .pipe(z.string().regex(/^0\d{10}$/, 'Enter a valid Nigerian mobile number'))
     .optional(),
   expectedSalaryDay: z.number().int().min(1).max(31).optional(),
+  employerName: z.string().trim().min(2, 'Enter at least 2 characters').max(120).nullable().optional(),
+  monthlySalaryKobo: kobo.nullable().optional(),
   emailNotifications: z.boolean().optional(),
 });
 export type ProfileInput = z.infer<typeof profileSchema>;
@@ -56,6 +75,8 @@ export type KycIdentityInput = z.infer<typeof kycIdentitySchema>;
 export const kycLivenessSchema = z.object({
   /** base64 JPEG without the data: prefix */
   selfieImage: z.string().min(1000, 'Selfie image is missing').max(4_000_000, 'Selfie image is too large'),
+  /** Small square thumbnail (base64 JPEG, about 160px) kept as the profile photo. The full selfie is never stored. */
+  avatarImage: z.string().max(80_000, 'Profile photo is too large').regex(/^[A-Za-z0-9+/]+={0,2}$/, 'Profile photo is not valid').optional(),
 });
 
 export const walletSchema = z.object({
@@ -63,6 +84,7 @@ export const walletSchema = z.object({
   category: z.enum(WALLET_CATEGORIES),
   targetKobo: kobo.nullable().optional(),
   description: z.string().trim().max(500).nullable().optional(),
+  color: z.enum(WALLET_COLORS).nullable().optional(),
 });
 export type WalletInput = z.infer<typeof walletSchema>;
 

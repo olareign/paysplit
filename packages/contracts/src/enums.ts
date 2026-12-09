@@ -1,6 +1,10 @@
 export const WALLET_CATEGORIES = ['SAVINGS', 'EMERGENCY', 'RENT', 'BILLS', 'EDUCATION', 'TRAVEL', 'INVESTMENT', 'OTHER'] as const;
 export type WalletCategory = (typeof WALLET_CATEGORIES)[number];
 
+/** Wallet accent colours (Figma setup checklist, D22). */
+export const WALLET_COLORS = ['GREEN', 'BLUE', 'PURPLE', 'ORANGE', 'RED', 'YELLOW', 'GREY'] as const;
+export type WalletColor = (typeof WALLET_COLORS)[number];
+
 export const BENEFICIARY_CATEGORIES = ['FAMILY', 'PERSONAL', 'RENT', 'UTILITIES', 'EDUCATION', 'BILLS', 'OTHER'] as const;
 export type BeneficiaryCategory = (typeof BENEFICIARY_CATEGORIES)[number];
 
