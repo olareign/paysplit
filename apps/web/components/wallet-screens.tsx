@@ -13,9 +13,6 @@ import { useForm } from '@/lib/use-form';
 import { WALLET_TONE, walletIcon } from '@/lib/wallet-tone';
 import { useConfirm, useToast } from './feedback';
 import { LedgerPanel } from './ledger';
-import { PhoneDestinations } from './phone-destination';
-import { EmptyHistory, MonthGroups, PhoneBack } from './phone-history';
-import type { Activity, Page } from '@/lib/types';
 
 /** Figma "My Wallet" section 6170:44875: lists 6049:28190 / 6239:54200, details 6451:13405 / 6451:14445, modals 6170:45279 / 6245:55671. */
 
@@ -74,8 +71,7 @@ export function DestinationsHome() {
 
   return (
     <div>
-      <PhoneDestinations tab={tab} go={go} />
-      <div className="hidden md:block">
+      <div>
       <Crumbs trail={[['Dashboard', '/dashboard'], ['Destinations']]} />
       <Shell>
         <div className="flex flex-wrap items-center justify-between gap-[12px] px-[0px] md:px-[16px]">
@@ -364,144 +360,11 @@ function RuleCard({ rule, href, stacked }: { rule?: RuleLite; href: string; stac
 }
 
 
-// ---------------- phone detail (board 6453:8588 wallet, 6490:15005 beneficiary) ----------------
 
-function PhoneMenu({ items }: { items: { label: string; onClick: () => void; disabled?: boolean }[] }) {
-  const [open, setOpen] = useState(false);
-  useEffect(() => {
-    if (!open) return;
-    const k = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
-    document.addEventListener('keydown', k);
-    return () => document.removeEventListener('keydown', k);
-  }, [open]);
-  return (
-    <div className="relative">
-      <button aria-label="More actions" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="flex size-[44px] items-center justify-center text-[22px] leading-none text-[#171918]">⋮</button>
-      {open && (
-        <>
-          <button aria-label="Close menu" className="fixed inset-0 z-40 cursor-default" onClick={() => setOpen(false)} />
-          <div role="menu" className="absolute right-0 top-[48px] z-50 w-[200px] rounded-[12px] bg-white p-[6px] shadow-[0_12px_32px_rgba(16,24,40,0.16)]">
-            {items.map((i) => (
-              <button key={i.label} role="menuitem" disabled={i.disabled} onClick={() => (setOpen(false), i.onClick())} className="flex h-[44px] w-full items-center rounded-[8px] px-[12px] text-left text-[16px] text-[#171918] disabled:opacity-40">{i.label}</button>
-            ))}
-          </div>
-        </>
-      )}
-    </div>
-  );
-}
 
-function PhoneActivity({ title, scope, empty }: { title: string; scope: Record<string, string>; empty: string }) {
-  const { data, error, mutate } = useSWR<Page<Activity>>(`/transactions?${new URLSearchParams({ ...scope, page: '1', pageSize: '10' })}`, fetcher);
-  return (
-    <>
-      <p className="mt-[8px] flex items-center justify-between text-[16px] text-[#171918]">
-        {title}
-        {data && data.total > data.items.length && <Link href="/transactions" className="text-[14px] text-[#33a7f5]">See all</Link>}
-      </p>
-      <div className="rounded-[16px] bg-white px-[8px] py-[4px]">
-        {error ? <Retry message={errorMessage(error)} retry={() => mutate()} /> : !data ? <div className="skeleton my-[8px] h-[200px] rounded-[12px]" /> : data.items.length ? <MonthGroups items={data.items} /> : <EmptyHistory text={empty} />}
-      </div>
-    </>
-  );
-}
 
-function PhoneRule({ rule, href }: { rule?: RuleLite; href: string }) {
-  const when = rule ? shortDate(rule.updatedAt ?? rule.createdAt, { month: 'short', day: 'numeric', year: 'numeric' }).replace(/ (\d+),/, ', $1') : null;
-  return (
-    <>
-      <p className="mt-[8px] text-[16px] text-[#171918]">Linked Rule</p>
-      <div className="rounded-[16px] border border-[#e4e4e4] bg-white p-[12px]">
-        <p className="flex justify-between gap-[8px] text-[13px] text-[#555653]">Allocation Method/Value {when && <span className="italic text-[#7c7c7c]">Last Modified: {when}</span>}</p>
-        <p className="mt-[4px] text-[20px] font-semibold text-[#171918]">{rule ? ruleValue(rule) : 'No rule yet'}</p>
-        <Link href={href} className="mt-[10px] flex h-[44px] items-center justify-center gap-[8px] rounded-[10px] border border-[#b9e0fb] bg-[#eaf6ff] text-[16px] text-[#33a7f5]">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#33a7f5" strokeWidth="2" strokeLinecap="round" aria-hidden><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5" /></svg>
-          {rule ? 'Reconfigure Rule' : 'Create Rule'}
-        </Link>
-      </div>
-    </>
-  );
-}
 
-const blueCard = 'rounded-[16px] border border-[#d6edfd] bg-[linear-gradient(180deg,#eaf6ff,#f5fbff)] p-[12px]';
 
-function PhoneWallet({ w, setModal }: { w: WalletDetail; setModal: (m: string) => void }) {
-  const pct = w.targetKobo ? Math.min(100, Math.round((w.balanceKobo / w.targetKobo) * 100)) : null;
-  const cards: [string, string, string][] = [
-    ['Available Balance', naira(w.balanceKobo), 'Available in Wallet'],
-    ['Total Allocated', naira(w.totalAllocatedKobo), 'Cumulative salary split'],
-    ['Total Moved back', naira(w.totalMovedBackKobo), 'Transferred to main salary'],
-  ];
-  return (
-    <div className="min-h-dvh bg-[#f5f5f5] pb-[24px] md:hidden">
-      <div className="flex items-center pr-[8px]">
-        <div className="min-w-0 flex-1"><PhoneBack title={w.name} href="/destinations" /></div>
-        <PhoneMenu items={[{ label: 'Edit Wallet', onClick: () => setModal('edit') }, { label: 'Move to salary account', onClick: () => setModal('move'), disabled: !w.balanceKobo }]} />
-      </div>
-      <div className="flex snap-x snap-mandatory scroll-px-[16px] gap-[12px] overflow-x-auto px-[16px] pb-[4px] [scrollbar-width:none]">
-        {cards.map(([t, v, s]) => (
-          <div key={t} className={`${blueCard} w-[85%] shrink-0 snap-start`}>
-            <p className="text-[14px] text-[#171918]">{t}</p>
-            <p className="mt-[20px] text-[32px] font-semibold text-[#171918] tabular-nums">{v}</p>
-            <p className="mt-[8px] text-[12px] font-medium text-[#555653]">{s}</p>
-          </div>
-        ))}
-        <div className={`${blueCard} w-[85%] shrink-0 snap-start`}>
-          <p className="text-[14px] text-[#171918]">Goal Progress Target</p>
-          {pct === null ? <p className="mt-[20px] text-[14px] text-[#555653]">No target set. Add one from Edit Wallet.</p> : (
-            <>
-              <p className="mb-[8px] mt-[32px] flex justify-between text-[12px]"><span className="text-[#555653]">Target: {naira(w.targetKobo!)}</span><span className="font-semibold">{pct}%</span></p>
-              <Progress pct={pct} />
-            </>
-          )}
-        </div>
-      </div>
-      <div className="flex flex-col gap-[8px] px-[16px]">
-        <PhoneRule rule={w.rules[0]} href={w.rules[0] ? `/rules?edit=${w.rules[0].id}` : `/rules?new=1&wallet=${w.id}`} />
-        <PhoneActivity title="Recent Activity" scope={{ walletId: w.id }} empty="No money has moved through this wallet yet." />
-      </div>
-    </div>
-  );
-}
-
-function PhoneBeneficiary({ b, onEdit }: { b: BeneficiaryDetail; onEdit: () => void }) {
-  const toast = useToast();
-  return (
-    <div className="min-h-dvh bg-[#f5f5f5] pb-[24px] md:hidden">
-      <div className="flex items-center pr-[8px]">
-        <div className="min-w-0 flex-1"><PhoneBack title={b.name} href="/destinations?tab=beneficiary" /></div>
-        <PhoneMenu items={[{ label: 'Edit Beneficiary', onClick: onEdit }]} />
-      </div>
-      <div className="flex flex-col gap-[8px] px-[16px]">
-        <div className="overflow-hidden rounded-[16px] bg-white">
-          <div className="bg-[linear-gradient(180deg,#eaf6ff,#fff)] p-[12px]">
-            <p className="text-[14px] text-[#171918]">Total Allocated</p>
-            <p className="mt-[8px] text-[32px] font-semibold text-[#171918] tabular-nums">{naira(b.totalSentKobo)}</p>
-            <p className="text-[12px] font-medium text-[#555653]">Cumulative Salary Split</p>
-          </div>
-          <div className="mx-[12px] mb-[12px] rounded-[12px] border border-[#e4e4e4] p-[12px]">
-            <div className="flex items-start justify-between gap-[8px]">
-              <span>
-                <span className="block text-[13px] text-[#7c7c7c]">Account No</span>
-                <span className="flex items-center gap-[4px] text-[18px] text-black tabular-nums">
-                  {b.accountNumber}
-                  <button aria-label="Copy account number" className="flex size-[44px] items-center justify-center" onClick={() => navigator.clipboard.writeText(b.accountNumber).then(() => toast('ok', 'Account number copied'), () => toast('bad', 'Could not copy. Select the number instead.'))}>
-                    <span className="relative size-[16px]"><span className="absolute right-0 top-0 size-[11px] rounded-[3px] bg-black" /><span className="absolute bottom-0 left-0 size-[11px] rounded-[3px] border-2 border-white bg-black" /></span>
-                  </button>
-                </span>
-              </span>
-              <span className="rounded-[8px] border border-[#e4e4e4] px-[10px] py-[4px] text-[13px] text-[#171918]">{catLabel(b.category)}</span>
-            </div>
-            <p className="mt-[4px] text-[13px] text-[#7c7c7c]">Bank Name:</p>
-            <p className="text-[15px] text-black">{b.bankName}</p>
-          </div>
-        </div>
-        <PhoneRule rule={b.rules[0]} href={b.rules[0] ? `/rules?edit=${b.rules[0].id}` : `/rules?new=1&beneficiary=${b.id}`} />
-        <PhoneActivity title="Transfer History" scope={{ beneficiaryId: b.id }} empty="No transfers to this person yet." />
-      </div>
-    </div>
-  );
-}
 
 export function WalletDetailScreen({ id }: { id: string }) {
   const router = useRouter();
@@ -513,9 +376,7 @@ export function WalletDetailScreen({ id }: { id: string }) {
   if (error instanceof ApiError && error.status === 404) return <Gone what="wallet" />;
   return (
     <div>
-      {w && <PhoneWallet w={w} setModal={setModal} />}
-      {!w && <div className="p-[16px] md:hidden">{error ? <Retry message={errorMessage(error)} retry={() => mutate()} /> : <div className="skeleton h-[380px] rounded-[16px]" />}</div>}
-      <div className="hidden md:block">
+      <div>
       <Crumbs trail={[['Dashboard', '/dashboard'], ['Destinations', '/destinations'], [w?.name ?? 'Wallet']]} />
       <Shell>
         {error ? (
@@ -580,9 +441,7 @@ export function BeneficiaryDetailScreen({ id }: { id: string }) {
   if (error instanceof ApiError && error.status === 404) return <Gone what="beneficiary" />;
   return (
     <div>
-      {b && <PhoneBeneficiary b={b} onEdit={() => router.replace(`/destinations/beneficiaries/${id}?edit=1`, { scroll: false })} />}
-      {!b && <div className="p-[16px] md:hidden">{error ? <Retry message={errorMessage(error)} retry={() => mutate()} /> : <div className="skeleton h-[380px] rounded-[16px]" />}</div>}
-      <div className="hidden md:block">
+      <div>
       <Crumbs trail={[['Dashboard', '/dashboard'], ['Destinations', '/destinations?tab=beneficiary'], [b?.name ?? 'Beneficiary']]} />
       <Shell>
         {error ? (

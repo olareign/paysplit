@@ -1,6 +1,5 @@
 'use client';
 import { formatNaira, type WalletColor } from '@paysplit/contracts';
-import { UserAvatar } from '@/components/user-avatar';
 import clsx from 'clsx';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -87,9 +86,8 @@ export default function DashboardPage() {
       {account && <AccountModal onClose={() => setAccount(false)} />}
       {onboarding && <OnboardingPanel me={me} onClose={() => setOnboarding(false)} />}
 
-      <PhoneHome d={d} verified={verified} hide={hide} setHide={setHide} openAccount={() => setAccount(true)} openOnboarding={() => setOnboarding(true)} setupDone={setupDone} pctOfSalary={pctOfSalary} />
 
-      <div className="hidden md:block">
+      <div>
       {/* Hero 6003:23278 */}
       <section
         className="relative overflow-hidden px-[12px] pb-[20px] pt-[270px] md:h-[341px] md:px-[36px] md:pt-0"
@@ -190,139 +188,6 @@ export default function DashboardPage() {
   );
 }
 
-/** Phone board Homepage 6291:8909 (filled) and 6699:10460 (before onboarding). Shown below 768px. */
-function PhoneHome({ d, verified, hide, setHide, openAccount, openOnboarding, setupDone, pctOfSalary }: { d: Dashboard; setupDone: boolean; verified: boolean; hide: boolean; setHide: (f: (h: boolean) => boolean) => void; openAccount: () => void; openOnboarding: () => void; pctOfSalary: number | null }) {
-  const { me } = useMe();
-  const { data: notes } = useSWR<Page<NotificationItem> & { unread?: number }>('/notifications?pageSize=3', fetcher);
-  const [slide, setSlide] = useState(0);
-  const [note, setNote] = useState(0);
-  const items = notes?.items.length ? notes.items : null;
-  useEffect(() => {
-    if (!items || items.length < 2) return;
-    const t = setInterval(() => setNote((x) => (x + 1) % items.length), 6000);
-    return () => clearInterval(t);
-  }, [items]);
-  const cur = items?.[note % items.length];
-  const date = longDate(new Date());
-  const acct = d.collectionAccount;
-  const card = 'w-[336px] shrink-0 snap-center rounded-[16px] border border-[#a9dcff] bg-white p-[12px] shadow-[0_1px_2px_rgba(16,24,40,0.05)]';
-
-  const cards: ReactNode[] = [
-    <div key="bal" className={card}>
-      <p className="text-[14px] text-[#171918]">Salary Account Balance</p>
-      <div className="mt-[16px] flex items-center gap-[10px]">
-        <p className="font-[Arimo,sans-serif] text-[30px] font-bold text-[#171918] tabular-nums">{hide ? '₦••••••' : naira(d.salaryBalanceKobo)}</p>
-        <button onClick={() => setHide((h) => !h)} aria-label={hide ? 'Show balance' : 'Hide balance'} className="flex size-[44px] items-center justify-center">
-          <Image src="/figma/eye-34.svg" alt="" width={26} height={26} className={clsx(hide && 'opacity-40')} />
-        </button>
-      </div>
-      <p className="mt-[4px] flex items-center justify-between gap-[8px] text-[12px]">
-        <span className="truncate font-medium text-[#555653]">{acct?.accountNumber ? `*****${acct.accountNumber.slice(-4)} ${acct.accountName ?? `${me.firstName} ${me.lastName}`}` : 'No account number yet'}</span>
-        <button onClick={openAccount} className="min-h-[44px] shrink-0 text-[#33a7f5] underline underline-offset-2">
-          View Account Details
-        </button>
-      </p>
-    </div>,
-    <Link key="alloc" href="/rules" className={card}>
-      <p className="flex justify-between text-[14px] text-[#171918]">Split Allocation <Image src="/figma/chev-right-18.svg" alt="" width={18} height={18} /></p>
-      <p className="mt-[16px] text-[28px] font-semibold text-[#171918] tabular-nums">{naira(d.plannedAllocationKobo)}</p>
-      <p className="mt-[12px] flex justify-between text-[12px]">
-        <span className="text-[#555653]">{d.activeRuleCount ? `${d.activeRuleCount} Split running` : 'No set rule'}</span>
-        <span className="text-[#11b01e]">{pctOfSalary === null ? '-' : `${pctOfSalary}% of Salary`}</span>
-      </p>
-    </Link>,
-    <Link key="wallets" href="/destinations" className={card}>
-      <p className="flex justify-between text-[14px] text-[#171918]">Total in Wallets <Image src="/figma/chev-right-18.svg" alt="" width={18} height={18} /></p>
-      <p className="mt-[16px] text-[28px] font-semibold text-[#171918] tabular-nums">{naira(d.totalInWalletsKobo)}</p>
-      <p className="mt-[12px] flex justify-between text-[12px]">
-        <span className="text-[#555653]">Active wallets</span>
-        <span>{d.walletCount ? `${d.walletsWithTarget} Target wallet${d.walletsWithTarget === 1 ? '' : 's'}` : 'No wallet created'}</span>
-      </p>
-    </Link>,
-    <Link key="next" href="/settings" className={card}>
-      <p className="flex justify-between text-[14px] text-[#171918]">Expected Next Split Run <Image src="/figma/chev-right-18.svg" alt="" width={18} height={18} /></p>
-      <p className="mt-[16px] text-[28px] font-semibold text-[#171918]">{d.nextSalaryDate ? new Intl.DateTimeFormat('en-US', { timeZone: TZ, month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(d.nextSalaryDate)) : '-'}</p>
-      <p className="mt-[12px] flex items-center justify-between text-[12px]">
-        <span className="text-[#555653]">Fund Status:</span>
-        <span className={clsx('rounded-[20px] px-[6px] py-[2px] font-medium', d.activeRuleCount > 0 && verified ? 'bg-[#eef5f0] text-[#589e67]' : 'bg-[#f7eded] text-[#af4b4b]')}>{d.activeRuleCount > 0 && verified ? 'Ready' : 'Unavailable'}</span>
-      </p>
-    </Link>,
-  ];
-
-  return (
-    <div className="md:hidden">
-      <section className="relative h-[372px] px-[16px] pt-[20px]" style={{ background: 'radial-gradient(70% 60% at 50% 40%, rgba(51,167,245,.25) 0%, rgba(51,167,245,0) 100%), linear-gradient(180deg,#000 0%,#0b1620 100%)' }}>
-        <div className="flex items-center gap-[10px]">
-          <Link href="/settings" aria-label="Profile and settings">
-            <UserAvatar me={me} size={40} />
-          </Link>
-          <div className="min-w-0 flex-1">
-            <p className="text-[16px] font-semibold text-white">Hello, {me.firstName}!</p>
-            <p className="text-[12px] text-[#c1c1c1]">
-              {date.weekday}, {date.rest}
-            </p>
-          </div>
-          <Link href="/notifications" aria-label={`Notifications${notes?.unread ? `, ${notes.unread} unread` : ''}`} className="relative flex size-[44px] items-center justify-center rounded-full bg-white/10">
-            <Image src="/figma/bell-15.svg" alt="" width={18} height={18} />
-            {!!notes?.unread && <span className="absolute right-[10px] top-[10px] size-[7px] rounded-full bg-[#f04438]" />}
-          </Link>
-        </div>
-        <div className="mx-[16px] mt-[30px] rounded-[8px] bg-black/60 px-[10px] py-[10px]">
-          <div className="flex items-center justify-between text-[14px]">
-            <span className="flex items-center gap-[6px] text-white">
-              <Image src="/figma/bell-15.svg" alt="" width={14} height={14} /> Notification
-            </span>
-            <Link href={cur?.link ?? (verified ? '/notifications' : '/onboarding')} className="flex min-h-[32px] items-center gap-[4px] text-[#33a7f5]">
-              View <Image src="/figma/chev-right-blue.svg" alt="" width={14} height={14} />
-            </Link>
-          </div>
-          <p className="mt-[4px] line-clamp-2 text-[14px] leading-[19px] text-white" aria-live="polite">
-            {cur ? cur.body || cur.title : verified ? 'You are all set. Notifications about your salary and splits will show here.' : 'Welcome to Paysplit. Complete onboarding to verify your identity.'}
-          </p>
-          {items && items.length > 1 && (
-            <div className="mt-[6px] flex gap-[2px]">
-              {items.map((n, k) => (
-                <button key={n.id} onClick={() => setNote(k)} aria-label={`Show notification ${k + 1}`} className={clsx('h-[3px] rounded-full', k === note ? 'w-[16px] bg-[#33a7f5]' : 'w-[6px] bg-[#17415d]')} />
-              ))}
-            </div>
-          )}
-        </div>
-      </section>
-
-      <div className="relative z-10 -mt-[69px]">
-        <div
-          className="flex snap-x snap-mandatory gap-[16px] overflow-x-auto px-[27px] pb-[4px] [scrollbar-width:none]"
-          onScroll={(e) => setSlide(Math.round(e.currentTarget.scrollLeft / 352))}
-        >
-          {cards}
-        </div>
-        <div className="mt-[16px] flex justify-center gap-[2px]" aria-hidden>
-          {cards.map((_, k) => (
-            <span key={k} className={clsx('h-[4px] rounded-full', k === slide ? 'w-[30px] bg-black' : 'w-[10px] bg-[#e4e4e4]')} />
-          ))}
-        </div>
-      </div>
-
-      <div className="flex flex-col gap-[20px] px-[14px] pt-[20px]">
-        {!setupDone && (
-          <button type="button" onClick={openOnboarding} className="flex items-center gap-[12px] rounded-[12px] border border-[#a9dcff] bg-[#f6fbff] p-[12px] text-left">
-            <Image src="/figma/kyc-doc.png" alt="" width={28} height={32} className="shrink-0" />
-            <span className="flex-1">
-              <span className="block text-[16px] font-semibold text-[#1f7fbf]">Complete Onboarding</span>
-              <span className="block text-[13px] text-[#171918]">Verify your account to unlock splitting and get a dedicated account number</span>
-            </span>
-            <Image src="/figma/chev-right-blue.svg" alt="" width={20} height={20} />
-          </button>
-        )}
-        <Partition p={d.partition} />
-        <div className="rounded-[20px] border border-[#e4e4e4] bg-white [&_span]:whitespace-nowrap">
-          {/* Phone board shows six months so the bars fit 390px. */}
-          <CashFlow rows={d.cashFlow} initialRange={6} />
-        </div>
-      </div>
-    </div>
-  );
-}
 
 function Metric({ title, href, value, children }: { title: string; href: string; value: string; children: ReactNode }) {
   return (

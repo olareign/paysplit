@@ -1,5 +1,4 @@
 'use client';
-import { PhoneHistory, PhoneTxDetail } from './phone-history';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -11,8 +10,7 @@ export function TransactionsScreen({ openId }: { openId?: string }) {
   const router = useRouter();
   return (
     <>
-    {openId ? <PhoneTxDetail id={openId} /> : <PhoneHistory />}
-    <div className="hidden pb-[20px] md:block">
+    <div className="pb-[20px]">
       <div className="flex flex-col gap-[16px] px-[12px] py-[20px] md:flex-row md:items-center md:justify-between md:px-[36px]">
         <div>
           <h1 className="text-[24px] leading-[29px] text-[#171918]">Transactions</h1>
