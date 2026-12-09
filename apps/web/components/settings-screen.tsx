@@ -1,11 +1,10 @@
 'use client';
 import { changePasswordSchema, formatNaira, profileSchema } from '@paysplit/contracts';
 import clsx from 'clsx';
-import { Bell, ChevronRight, Copy, Download, KeyRound, Landmark, LogOut, Smartphone } from 'lucide-react';
+import { ChevronRight, Copy, Download } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 import useSWR from 'swr';
 import { api, errorMessage, fetcher } from '@/lib/api';
 import { useMe } from '@/lib/session';
@@ -13,9 +12,7 @@ import type { Wallet } from '@/lib/types';
 import { useForm } from '@/lib/use-form';
 import { WALLET_TONE, walletIcon } from '@/lib/wallet-tone';
 import { useConfirm, useToast } from './feedback';
-import { PhoneBack } from './phone-history';
 import { PasswordInput } from './ui';
-import { SignOutDialog } from './sign-out-dialog';
 import { UserAvatar } from './user-avatar';
 
 /** Board Profile & Setting: web 6187:45479; phone 6385:15867 + Account Details 6389:17534, Notification 6389:16794, Change Password 6389:17022, Devices 6389:17105. */
@@ -339,8 +336,8 @@ function Web() {
   const since = new Intl.DateTimeFormat('en-US', { timeZone: TZ, month: 'long', year: 'numeric' }).format(new Date(me.memberSince));
   const panel = 'flex flex-col gap-[10px] rounded-[24px] border border-[#e4e4e4] bg-[#f9f9f9] p-[8px]';
   return (
-    <div className="hidden md:block">
-      <div className="flex flex-col gap-[8px] px-[36px] py-[20px]">
+    <div>
+      <div className="flex flex-col gap-[8px] px-[12px] py-[20px] md:px-[36px]">
         <h1 className="font-[Arimo,sans-serif] text-[24px] leading-[32px] text-black">Profile &amp; Setting</h1>
         <p className="flex gap-[8px] text-[14px]">
           <Link href="/dashboard" className="font-medium text-[#33a7f5]">Dashboard</Link>
@@ -348,13 +345,13 @@ function Web() {
           <span className="text-[#727a90]">Profile &amp; Setting</span>
         </p>
       </div>
-      <div className="mx-[20px] mb-[20px] grid gap-[16px] rounded-[32px] border border-[#e4e4e4] bg-white p-[16px] lg:grid-cols-[420px_1fr]">
+      <div className="mx-[12px] mb-[20px] grid gap-[16px] rounded-[24px] border border-[#e4e4e4] bg-white p-[8px] md:mx-[20px] md:rounded-[32px] md:p-[16px] lg:grid-cols-[420px_1fr]">
         <div className="flex flex-col gap-[30px]">
           <div className="rounded-[20px] px-[20px] py-[20px]" style={{ background: 'linear-gradient(180deg,#eaf6ff,rgba(234,246,255,0))' }}>
             <div className="flex items-center gap-[20px] border-b border-[#e4e4e4] pb-[24px]">
               <Avatar />
               <div>
-                <p className="text-[28px] text-[#171918]">{me.firstName} {me.lastName}</p>
+                <p className="text-[22px] text-[#171918] md:text-[28px]">{me.firstName} {me.lastName}</p>
                 <p className="text-[14px] text-[#7c7c7c]">{me.kycStatus === 'APPROVED' ? 'Verified' : 'Not verified yet'}</p>
               </div>
             </div>
@@ -411,12 +408,12 @@ function Web() {
           </div>
           <NotificationsWeb />
           <h2 className="px-[16px] text-[18px] text-[#171918]">Security</h2>
-          <div className="flex items-center justify-between rounded-[20px] border border-[#e4e4e4] bg-white p-[14px]">
+          <div className="flex flex-wrap items-center justify-between gap-[12px] rounded-[20px] border border-[#e4e4e4] bg-white p-[14px]">
             <span>
               <span className="block text-[16px] text-[#171918]">Password</span>
               <span className="block text-[14px] text-[#7c7c7c]">Changing it signs out your other devices.</span>
             </span>
-            <button onClick={() => setPw(true)} className="h-[40px] rounded-[10px] border border-[#33a7f5] px-[22px] text-[14px] text-[#33a7f5]">
+            <button onClick={() => setPw(true)} className="h-[44px] rounded-[10px] border border-[#33a7f5] px-[22px] text-[14px] text-[#33a7f5]">
               Change password
             </button>
           </div>
@@ -424,7 +421,7 @@ function Web() {
             <p className="mb-[12px] text-[16px] text-[#171918]">Signed-in devices</p>
             <Devices />
           </div>
-          <div className="flex items-center justify-between rounded-[20px] border border-[#e4e4e4] bg-white p-[14px]">
+          <div className="flex flex-wrap items-center justify-between gap-[12px] rounded-[20px] border border-[#e4e4e4] bg-white p-[14px]">
             <span>
               <span className="block text-[16px] text-[#171918]">Your data</span>
               <span className="block text-[14px] text-[#7c7c7c]">Download everything PaySplit holds about you.</span>
@@ -440,126 +437,12 @@ function Web() {
   );
 }
 
-// ---------------- phone ----------------
 
-type View = 'account' | 'notifications' | 'password' | 'devices';
-const TITLES: Record<View, string> = { account: 'Account Details', notifications: 'Notification', password: 'Change Password', devices: 'Device Management' };
 
-function Row({ icon, label, onClick, danger, right }: { icon: ReactNode; label: string; onClick?: () => void; danger?: boolean; right?: ReactNode }) {
-  return (
-    <button onClick={onClick} className={clsx('flex min-h-[50px] w-full items-center gap-[14px] border-b border-[#f0f0f0] text-left text-[16px] last:border-b-0', danger ? 'text-[#e53935]' : 'text-[#171918]')}>
-      <span className={danger ? 'text-[#e53935]' : 'text-[#33a7f5]'}>{icon}</span>
-      <span className="flex-1">{label}</span>
-      {right ?? <ChevronRight className="size-[20px] text-[#555653]" />}
-    </button>
-  );
-}
-
-function Phone() {
-  const { me } = useMe();
-  const copy = useCopy();
-  const router = useRouter();
-  const params = useSearchParams();
-  const email = useEmailToggle();
-  const view = params.get('view') as View | null;
-  const go = (v?: View) => router.push(v ? `/settings?view=${v}` : '/settings', { scroll: false });
-  const card = 'rounded-[12px] bg-white px-[12px]';
-
-  const [signingOut, setSigningOut] = useState(false);
-
-  if (view && TITLES[view])
-    return (
-      <div className="min-h-dvh bg-[#f5f5f5] md:hidden">
-        <PhoneBack title={TITLES[view]} onBack={() => go()} />
-        <div className="px-[16px] pb-[24px]">
-          {view === 'account' && (
-            <div className="flex flex-col gap-[16px]">
-              <AccountCard />
-              <div className="rounded-[12px] bg-white p-[12px]">
-                <ProfileForm compact />
-              </div>
-            </div>
-          )}
-          {view === 'notifications' && (
-            <div className="flex flex-col gap-[16px]">
-              {(
-                [
-                  ['Push Notification', false],
-                  ['SMS  Notification', false],
-                ] as const
-              ).map(([l]) => (
-                <div key={l} className="flex h-[54px] items-center justify-between rounded-[12px] bg-white px-[10px] text-[14px] text-[#555653]">
-                  <span>
-                    {l} <span className="block text-[12px] text-[#9e9e9e]">Not available yet</span>
-                  </span>
-                  <Toggle on={false} disabled onChange={() => undefined} label={`${l} not available yet`} />
-                </div>
-              ))}
-              <div className="flex h-[54px] items-center justify-between rounded-[12px] bg-white px-[10px] text-[14px] text-[#171918]">
-                Email Notification <Toggle on={email.on} disabled={email.busy} onChange={email.set} label="Email notifications" />
-              </div>
-              <p className="px-[4px] text-[12px] text-[#7c7c7c]">Sign-in and password emails always send.</p>
-            </div>
-          )}
-          {view === 'password' && (
-            <div className="rounded-[12px] bg-white p-[12px]">
-              <PasswordForm onDone={() => go()} />
-            </div>
-          )}
-          {view === 'devices' && <Devices />}
-        </div>
-      </div>
-    );
-
-  return (
-    <div className="min-h-dvh bg-[#f5f5f5] md:hidden">
-      <div className="relative flex items-center justify-center px-[16px] pb-[20px] pt-[24px]">
-        <Link href="/dashboard" aria-label="Back" className="absolute left-[16px] flex size-[44px] items-center justify-center rounded-full bg-white shadow-[0_0_0_1px_#e4e4e4]">
-          <Image src="/figma/arrow-left.svg" alt="" width={20} height={20} />
-        </Link>
-        <h1 className="text-[16px] font-medium text-black">Profile</h1>
-      </div>
-      <div className="flex flex-col gap-[12px] px-[16px] pb-[24px]">
-        <div className="rounded-[12px] bg-white p-[10px]">
-          <div className="flex items-center gap-[10px]">
-            <Avatar size={50} />
-            <span className="min-w-0 flex-1">
-              <span className="block text-[14px] font-medium text-black">{me.firstName} {me.lastName}</span>
-              <span className="block truncate text-[14px] text-[#7c7c7c]">{me.email}</span>
-            </span>
-          </div>
-          <p className="mt-[10px] flex items-center gap-[10px] text-[14px] text-[#7c7c7c]">
-            Account ID: <span className="text-[#171918]">{accountId(me.id)}</span>
-            <button aria-label="Copy account ID" onClick={() => copy(accountId(me.id), 'Account ID')} className="-m-[10px] flex size-[44px] items-center justify-center text-black">
-              <Copy className="size-[16px]" />
-            </button>
-          </p>
-        </div>
-        <h2 className="text-[16px] text-[#171918]">Main</h2>
-        <div className={card}>
-          <Row icon={<Landmark className="size-[22px]" />} label="Account Details" onClick={() => go('account')} />
-          <Row icon={<Bell className="size-[22px]" />} label="Notification Preference" onClick={() => go('notifications')} />
-        </div>
-        <h2 className="text-[16px] text-[#171918]">Security</h2>
-        <div className={card}>
-          <Row icon={<KeyRound className="size-[22px]" />} label="Change Password" onClick={() => go('password')} />
-          <Row icon={<Smartphone className="size-[22px]" />} label="Device Management" onClick={() => go('devices')} />
-        </div>
-        <h2 className="text-[16px] text-[#171918]">Actions</h2>
-        <div className={card}>
-          <Row icon={<Download className="size-[22px]" />} label="Download my data" onClick={() => (window.location.href = '/api/me/export')} />
-          <Row icon={<LogOut className="size-[22px]" />} label="Logout" danger onClick={() => setSigningOut(true)} right={<span />} />
-        </div>
-        {signingOut && <SignOutDialog onCancel={() => setSigningOut(false)} />}
-      </div>
-    </div>
-  );
-}
 
 export function SettingsScreen() {
   return (
     <>
-      <Phone />
       <Web />
     </>
   );

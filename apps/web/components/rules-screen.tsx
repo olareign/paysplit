@@ -12,7 +12,6 @@ import { useMe } from '@/lib/session';
 import type { Beneficiary, Rule, Wallet } from '@/lib/types';
 import { useForm } from '@/lib/use-form';
 import { useConfirm, useToast } from './feedback';
-import { PhoneBack } from './phone-history';
 
 /** Board Split Rules: web 6057:29667 + create 6170:42046; phone 6334:11769, details 6501:16077, create 6579:11908. */
 type R = Rule & { allocatedThisMonthKobo: number };
@@ -78,17 +77,15 @@ export function RulesScreen() {
   const [q, setQ] = useState('');
   const editId = params.get('edit');
   const open = params.get('new') === '1' || !!editId;
-  const detail = params.get('rule');
   const editing = data.data?.find((r) => r.id === editId);
   const go = (s: string) => router.replace(`/rules${s}`, { scroll: false });
   const rows = (data.data ?? []).filter((r) => byFilter(r, filter) && (!q || `${r.name} ${r.destinationName}`.toLowerCase().includes(q.toLowerCase())));
 
   return (
     <>
-      {detail ? <PhoneRuleDetail rule={data.data?.find((r) => r.id === detail)} loading={!data.data} onEdit={(r) => go(`?edit=${r.id}`)} act={act} back={() => go('')} /> : <PhoneRules data={data} filter={filter} setFilter={setFilter} onNew={() => go('?new=1')} />}
 
-      <div className="hidden md:block">
-        <div className="flex items-center justify-between px-[36px] py-[20px]">
+      <div>
+        <div className="flex flex-col gap-[16px] px-[12px] py-[20px] md:flex-row md:items-center md:justify-between md:px-[36px]">
           <div className="flex flex-col gap-[8px]">
             <h1 className="font-[Arimo,sans-serif] text-[24px] leading-[32px] text-black">Split Rules</h1>
             <p className="flex gap-[8px] text-[14px]">
@@ -103,7 +100,7 @@ export function RulesScreen() {
             <Image src="/figma/plus-16.svg" alt="" width={16} height={16} /> Add New Rule
           </button>
         </div>
-        <div className="mx-[20px] mb-[20px] flex flex-col gap-[16px] rounded-[32px] border border-[#e4e4e4] bg-white px-[16px] pb-[20px] pt-[16px]">
+        <div className="mx-[12px] mb-[20px] flex flex-col gap-[16px] rounded-[24px] border border-[#e4e4e4] bg-white px-[8px] pb-[20px] pt-[8px] md:mx-[20px] md:rounded-[32px] md:px-[16px] md:pt-[16px]">
           {!verified && (
             <p role="status" className="rounded-[12px] border border-[#fedf89] bg-[#fffaeb] px-[16px] py-[12px] text-[14px] text-[#93370d]">
               You can set up rules now. They start moving money once your identity is verified.{' '}
@@ -114,9 +111,9 @@ export function RulesScreen() {
           )}
           <Allocation data={data} />
           <section className="flex flex-col gap-[10px] rounded-[24px] border border-[#e4e4e4] bg-[#f9f9f9] p-[8px]">
-            <div className="flex h-[41px] items-center gap-[12px] px-[16px]">
-              <h2 className="flex-1 text-[18px] text-[#171918]">All Salary Rules</h2>
-              <label className="flex h-[40px] w-[146px] items-center gap-[12px] rounded-[12px] border border-[#e4e4e4] px-[14px]">
+            <div className="flex flex-wrap items-center gap-[12px] px-[8px] md:h-[41px] md:flex-nowrap md:px-[16px]">
+              <h2 className="w-full md:w-auto md:flex-1 text-[18px] text-[#171918]">All Salary Rules</h2>
+              <label className="flex h-[44px] min-w-0 flex-1 items-center gap-[12px] rounded-[12px] border md:h-[40px] md:w-[146px] md:flex-none border-[#e4e4e4] px-[14px]">
                 <Image src="/figma/search-20.svg" alt="" width={20} height={20} />
                 <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" aria-label="Search rules" className="min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-[#60635f]" />
               </label>
@@ -213,7 +210,7 @@ function Bar({ segs, base }: { segs: { r: Rule; amount: number; color: string }[
     <div className="flex h-[26px] overflow-hidden rounded-[8px] bg-[rgba(236,236,236,0.67)]" role="img" aria-label="How each salary is split">
       {base > 0 &&
         segs.map((s) => (
-          <div key={s.r.id} title={`${s.r.destinationName}: ${naira(s.amount)}`} className="h-full shrink-0" style={{ width: `${Math.min(100, (s.amount / base) * 100)}%`, backgroundColor: s.color, backgroundImage: 'url(/figma/r-stripe.svg)', backgroundSize: '228px 181px' }} />
+          <div key={s.r.id} title={`${s.r.destinationName}: ${naira(s.amount)}`} className="h-full min-w-0 shrink" style={{ width: `${Math.min(100, (s.amount / base) * 100)}%`, backgroundColor: s.color, backgroundImage: 'url(/figma/r-stripe.svg)', backgroundSize: '228px 181px' }} />
         ))}
     </div>
   );
@@ -236,13 +233,13 @@ function Legend({ segs }: { segs: { r: Rule; color: string }[] }) {
 
 function Allocation({ data }: { data: ReturnType<typeof useRules> }) {
   return (
-    <div className="flex flex-col gap-[34px] rounded-[20px] p-[30px]" style={{ background: 'linear-gradient(180deg,#eaf6ff,rgba(234,246,255,0))' }}>
-      <div className="flex items-center justify-between">
+    <div className="flex flex-col gap-[24px] rounded-[20px] p-[16px] md:gap-[34px] md:p-[30px]" style={{ background: 'linear-gradient(180deg,#eaf6ff,rgba(234,246,255,0))' }}>
+      <div className="flex flex-wrap items-center justify-between gap-[16px]">
         <div className="flex flex-col gap-[6px]">
           <span className="text-[12px] text-[#555653]">Monthly Salary Baseline</span>
           <span className="text-[28px] font-medium text-[#171918] tabular-nums">{data.base ? naira(data.base) : 'No salary yet'}</span>
         </div>
-        <div className="flex gap-[28px]">
+        <div className="flex flex-wrap gap-x-[28px] gap-y-[12px]">
           <div className="flex flex-col gap-[4px]">
             <span className="text-[12px] text-[#555653]">Total Allocated</span>
             <span className="text-[18px] font-medium text-[#171918] tabular-nums">{naira(data.total)}</span>
@@ -254,7 +251,7 @@ function Allocation({ data }: { data: ReturnType<typeof useRules> }) {
         </div>
       </div>
       <div className="flex flex-col gap-[8px]">
-        <p className="flex justify-between text-[14px] text-[#696969]">
+        <p className="flex flex-wrap justify-between gap-x-[12px] text-[14px] text-[#696969]">
           <span>
             Allocation Progress:<span className="font-medium text-[#121212]">{data.pct}% of Salary</span>
           </span>
@@ -268,129 +265,7 @@ function Allocation({ data }: { data: ReturnType<typeof useRules> }) {
   );
 }
 
-// ---------------- phone ----------------
 
-function PhoneRules({ data, filter, setFilter, onNew }: { data: ReturnType<typeof useRules>; filter: Filter; setFilter: (f: Filter) => void; onNew: () => void }) {
-  const rows = (data.data ?? []).filter((r) => byFilter(r, filter));
-  const tile = (label: string, value: string, green?: boolean) => (
-    <div className="rounded-[12px] bg-white p-[10px]">
-      <p className="text-[12px] text-[#555653]">{label}</p>
-      <p className={clsx('mt-[14px] text-[22px] tabular-nums', green ? 'text-[#0f9523]' : 'text-[#171918]')}>{value}</p>
-    </div>
-  );
-  return (
-    <div className="min-h-dvh bg-[#f5f5f5] md:hidden">
-      <h1 className="bg-white pb-[16px] pt-[24px] text-center text-[16px] font-medium text-black">Split Rules</h1>
-      <div className="mx-[16px] mt-[12px] rounded-[16px] border border-white p-[10px]" style={{ background: 'linear-gradient(180deg,#eaf6ff,#fff)' }}>
-        <p className="mb-[8px] flex justify-between text-[16px]">
-          <span className="text-[#696969]">Allocation Progress</span>
-          <span className="font-medium text-[#121212]">{data.pct}% of Salary</span>
-        </p>
-        <Bar segs={data.segs} base={data.base} />
-        <div className="mt-[12px] [&_li]:text-[13px]">
-          <Legend segs={data.segs} />
-        </div>
-        <div className="mt-[12px] grid grid-cols-2 gap-[6px] rounded-[16px] bg-[#e6f3fd] p-[6px]">
-          {tile('Monthly Salary Baseline', data.base ? naira(data.base) : '-')}
-          {tile('Spend Account Remainder', naira(data.left), true)}
-          {tile('Total Allocated', naira(data.total))}
-          {tile('Total Unallocated', naira(data.left))}
-        </div>
-      </div>
-      <h2 className="px-[16px] pb-[10px] pt-[28px] text-[16px] text-[#171918]">Salary Rules</h2>
-      <div className="flex items-center justify-between gap-[12px] px-[16px]">
-        <Segment value={filter} onChange={setFilter} />
-        <button onClick={onNew} className="flex h-[40px] items-center gap-[8px] rounded-[10px] bg-[#33a7f5] px-[16px] text-[16px] text-white">
-          <Image src="/figma/plus-16.svg" alt="" width={16} height={16} /> Add New Rule
-        </button>
-      </div>
-      {data.error ? (
-        <Retry msg={errorMessage(data.error)} retry={() => data.mutate()} />
-      ) : !data.data ? (
-        <div className="skeleton mx-[16px] mt-[16px] h-[200px] rounded-[12px]" aria-busy />
-      ) : !rows.length ? (
-        <p className="px-[24px] py-[48px] text-center text-[14px] text-[#555653]">{data.data.length ? 'Nothing here.' : 'No rules yet. Add one to split your next salary.'}</p>
-      ) : (
-        <ul className="flex flex-col gap-[12px] px-[16px] pt-[16px]">
-          {rows.map((r) => (
-            <li key={r.id}>
-              <Link href={`/rules?rule=${r.id}`} className="flex h-[70px] items-center gap-[8px] rounded-[12px] bg-white px-[10px]">
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[16px] text-[#171918]">{r.name}</span>
-                  <span className="block truncate text-[13px] text-[#7c7c7c]">{r.destinationName}</span>
-                </span>
-                <span className={clsx('shrink-0 rounded-[20px] px-[8px] py-[2px] text-[13px]', r.status === 'ACTIVE' ? 'bg-[#eef5f0] text-[#589e67]' : 'bg-[#f1f2f4] text-[#555653]')}>
-                  {r.status !== 'ACTIVE' ? (r.status === 'DRAFT' ? 'Draft' : 'Paused') : r.method === 'FIXED' ? 'Fixed Amount' : 'Percentage'}
-                </span>
-                <Image src="/figma/chev-right-18.svg" alt="" width={18} height={18} className="opacity-40" />
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
-}
-
-function PhoneRuleDetail({ rule, loading, onEdit, act, back }: { rule?: R; loading: boolean; onEdit: (r: R) => void; act: (r: Rule, a: 'activate' | 'pause' | 'delete') => Promise<unknown>; back: () => void }) {
-  const [menu, setMenu] = useState(false);
-  return (
-    <div className="min-h-dvh bg-[#f5f5f5] md:hidden">
-      <div className="relative">
-        <PhoneBack title="Details" onBack={back} />
-        {rule && (
-          <div className="absolute right-[12px] top-[24px]">
-            <button aria-label="Rule actions" aria-expanded={menu} onClick={() => setMenu((m) => !m)} className="flex size-[44px] items-center justify-center text-[22px] leading-none">
-              ⋮
-            </button>
-            {menu && (
-              <div className="absolute right-0 top-[44px] z-20 w-[160px] overflow-hidden rounded-[12px] border border-[#e4e4e4] bg-white text-[14px] shadow-lg">
-                <button className="block h-[44px] w-full px-[14px] text-left" onClick={() => (setMenu(false), onEdit(rule))}>
-                  Edit rule
-                </button>
-                <button className="block h-[44px] w-full px-[14px] text-left" onClick={() => (setMenu(false), act(rule, rule.status === 'ACTIVE' ? 'pause' : 'activate'))}>
-                  {rule.status === 'ACTIVE' ? 'Pause rule' : 'Resume rule'}
-                </button>
-                <button className="block h-[44px] w-full px-[14px] text-left text-[#c65948]" onClick={async () => (setMenu(false), (await act(rule, 'delete')) && back())}>
-                  Delete rule
-                </button>
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-      <div className="mx-[16px] rounded-[12px] bg-white p-[10px]">
-        {!rule ? (
-          loading ? <div className="skeleton h-[180px] rounded-[8px]" aria-busy /> : <p className="py-[24px] text-center text-[14px]">We could not find this rule. It may have been deleted.</p>
-        ) : (
-          <>
-            <span className="inline-flex h-[27px] items-center rounded-[8px] border border-[#e4e4e4] bg-[#f9f9f9] px-[12px] text-[14px]">{rule.method === 'FIXED' ? 'Fixed Amount' : 'Percentage'}</span>
-            <p className="mt-[6px] flex items-center gap-[8px] border-b border-[#e4e4e4] pb-[10px]">
-              <span className="text-[28px] font-semibold text-[#171918] tabular-nums">{naira(rule.allocatedThisMonthKobo)}</span>
-              <span className="rounded-[20px] bg-[#eef5f0] px-[6px] py-[2px] text-[12px] text-[#589e67]">Allocated this month</span>
-            </p>
-            <dl className="space-y-[12px] pt-[12px] text-[14px]">
-              {(
-                [
-                  ['Rule Name', rule.name],
-                  ['Destination', rule.destinationName],
-                  ['Priority', String(rule.priority)],
-                  ['Status', rule.status === 'ACTIVE' ? 'Active' : rule.status === 'DRAFT' ? 'Draft' : 'Paused'],
-                  ['Method', method(rule)],
-                ] as const
-              ).map(([k, v]) => (
-                <div key={k} className="flex justify-between gap-[12px]">
-                  <dt className="text-[#9e9e9e]">{k}</dt>
-                  <dd className="text-right text-[#171918]">{v}</dd>
-                </div>
-              ))}
-            </dl>
-          </>
-        )}
-      </div>
-    </div>
-  );
-}
 
 // ---------------- create / edit ----------------
 

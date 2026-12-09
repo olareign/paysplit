@@ -96,7 +96,7 @@ export function LedgerPanel({
       </div>
 
       <div className="overflow-hidden rounded-[20px] border border-[#e4e4e4] bg-white">
-        <div className={clsx('hidden h-[46px] items-center gap-[28px] border-b border-[#e4e4e4] px-[14px] text-[12px] text-[#555653] md:grid', cols)}>
+        <div className={clsx('hidden h-[46px] items-center gap-[28px] border-b border-[#e4e4e4] px-[14px] text-[12px] text-[#555653] lg:grid', cols)}>
           <span className="size-[14px] rounded-[3px] border border-[#e4e4e4]" aria-hidden />
           {showReference && <span>Reference</span>}
           <span className="text-[13px]">{showReference ? 'Destination' : 'Destination / Rule'}</span>
@@ -131,31 +131,31 @@ export function LedgerPanel({
               const { day, time } = dateTime(t.createdAt);
               return (
                 <li key={t.id} className="border-b border-[#e4e4e4] last:border-0">
-                  <Link href={`/transactions/${t.id}`} className={clsx('flex min-h-[56px] items-center gap-[12px] px-[14px] hover:bg-[#fbfdff] md:grid md:min-h-[50px] md:gap-[28px]', cols)}>
-                    <span className="hidden size-[14px] rounded-[3px] border border-[#e4e4e4] md:block" aria-hidden />
-                    {showReference && <span className="hidden truncate text-[14px] text-[#171918] md:block">{t.reference}</span>}
+                  <Link href={`/transactions/${t.id}`} className={clsx('flex min-h-[56px] items-center gap-[12px] px-[14px] hover:bg-[#fbfdff] lg:grid lg:min-h-[50px] lg:gap-[28px]', cols)}>
+                    <span className="hidden size-[14px] rounded-[3px] border border-[#e4e4e4] lg:block" aria-hidden />
+                    {showReference && <span className="hidden truncate text-[14px] text-[#171918] lg:block">{t.reference}</span>}
                     <span className="flex min-w-0 flex-1 items-center gap-[14px]">
                       <span className="flex size-[20px] shrink-0 items-center justify-center rounded-[3px]" style={{ background: `${c}0d` }}>
                         <span className="size-[14px]" style={{ background: c, mask: 'url(/figma/row-wallet.svg) center/contain no-repeat', WebkitMask: 'url(/figma/row-wallet.svg) center/contain no-repeat' }} />
                       </span>
                       <span className="min-w-0">
                         <span className="block truncate text-[14px] text-[#171918]">{t.counterpartyName}</span>
-                        <span className="block text-[12px] text-[#555653] md:hidden">
+                        <span className="block text-[12px] text-[#555653] lg:hidden">
                           {day} · {STATUS[t.status]?.label ?? t.status}
                         </span>
                       </span>
                     </span>
-                    <span className="hidden md:block">
+                    <span className="hidden lg:block">
                       <span className="inline-flex h-[27px] items-center rounded-[8px] border border-[#e4e4e4] bg-[#f9f9f9] px-[12px] text-[14px] text-black">{catLabel(t.category)}</span>
                     </span>
-                    <span className="hidden text-[14px] text-[#171918] md:block">
+                    <span className="hidden text-[14px] text-[#171918] lg:block">
                       {day}
                       {withTime && <> | {time}</>}
                     </span>
-                    <span className="hidden md:block">
+                    <span className="hidden lg:block">
                       <StatusBadge status={t.status} />
                     </span>
-                    <span className="ml-auto text-[14px] font-medium tabular-nums md:ml-0" style={{ color: c }}>
+                    <span className="ml-auto text-[14px] font-medium tabular-nums lg:ml-0" style={{ color: c }}>
                       {formatNaira(t.direction === 'in' ? t.amountKobo : -t.amountKobo, { sign: true }).replace(/\.00$/, '')}
                     </span>
                     <Image src="/figma/chev-right-18.svg" alt="" width={18} height={18} />
