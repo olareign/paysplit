@@ -89,7 +89,7 @@ export default function Onboarding() {
               <Image src="/figma/arrow-right.svg" alt="" width={18} height={18} />
             </Link>
           </div>
-          <div className="flex w-full flex-col items-start justify-between gap-[32px] rounded-[20px] border border-[#e4e4e4] bg-white p-[20px] md:p-[70px] lg:h-[690px]">
+          <div className="flex w-full flex-col items-start justify-between gap-[32px] rounded-[20px] border border-[#e4e4e4] bg-white p-[20px] md:p-[70px] lg:min-h-[690px]">
             {current === 'PROFILE' && <ProfileStep onDone={after} />}
             {current === 'IDENTITY' && <IdentityStep kyc={kyc} onDone={after} />}
             {current === 'LIVENESS' && <LivenessStep kyc={kyc} onDone={after} />}
