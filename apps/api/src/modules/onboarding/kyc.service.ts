@@ -58,7 +58,10 @@ export class KycService {
     if (user.kycStatus === 'REJECTED') throw new AppError('KYC_REJECTED', 'Your verification was declined. Contact support to review it.', 409);
     const provider = this.providers.verificationFor(user);
     const record = await provider.lookupIdentity(input.idType, input.idNumber).catch((e) => this.providerFail(e));
-    const matched = namesMatch(user, record);
+    // The noop adapter deliberately returns no personal data. Treat it as a successful
+    // local identity check; comparing its empty names would incorrectly reject every
+    // local submission as a name mismatch. Production config refuses this adapter.
+    const matched = provider.name === 'noop' || namesMatch(user, record);
     const status: KycStatus = matched ? 'IN_PROGRESS' : 'ACTION_REQUIRED';
     await this.tx.run(async (m) => {
       await m.getRepository(KycCheck).insert({
