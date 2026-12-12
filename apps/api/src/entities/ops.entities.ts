@@ -1,4 +1,4 @@
-import type { NotificationKind } from '@paysplit/contracts';
+import type { NotificationKind, SupportCategory } from '@paysplit/contracts';
 import { Column, Entity, Index } from 'typeorm';
 import { BaseEntity } from './base';
 
@@ -39,4 +39,14 @@ export class IdempotencyKey {
   @Column({ type: 'varchar', length: 100 }) route: string;
   @Column({ type: 'jsonb', nullable: true }) response: Record<string, unknown> | null;
   @Column({ name: 'created_at', type: 'timestamptz', default: () => 'now()' }) createdAt: Date;
+}
+
+/** A message from a signed-in user to support. Kept as a record; the metric counts these per topic. */
+@Entity('support_requests')
+export class SupportRequest {
+  @Column({ primary: true, type: 'uuid', generated: 'uuid' }) id: string;
+  @Index('IDX_support_requests_user') @Column({ name: 'user_id', type: 'uuid' }) userId: string;
+  @Column({ type: 'varchar', length: 20 }) category: SupportCategory;
+  @Column({ type: 'varchar', length: 2000 }) message: string;
+  @Index('IDX_support_requests_created') @Column({ name: 'created_at', type: 'timestamptz', default: () => 'now()' }) createdAt: Date;
 }

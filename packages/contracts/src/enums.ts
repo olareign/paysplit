@@ -71,3 +71,7 @@ export const NOTIFICATION_KINDS = [
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
 export const COUNTRIES = [{ code: 'NG', name: 'Nigeria', dial: '+234', currency: 'NGN', live: true }] as const;
+
+/** What a support request is about; the PRD's support-contact-rate metric is reported per topic. */
+export const SUPPORT_CATEGORIES = ['ONBOARDING', 'SALARY_PAYMENTS', 'RULES', 'TRANSFERS', 'OTHER'] as const;
+export type SupportCategory = (typeof SUPPORT_CATEGORIES)[number];
