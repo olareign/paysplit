@@ -37,6 +37,15 @@ export class TransfersService implements OnModuleInit {
   }
 
   async send(transferId: string) {
+    // A queued payout must not leave once the account is disabled: return the money instead of sending it.
+    const queued = await this.tx.manager.getRepository(Transfer).findOneBy({ id: transferId, status: 'PENDING' });
+    if (queued && (await this.tx.manager.getRepository(User).findOneBy({ id: queued.userId }))?.disabledAt) {
+      await this.tx.run(async (m, after) => {
+        const t = await m.getRepository(Transfer).findOne({ where: { id: transferId, status: 'PENDING' }, lock: { mode: 'pessimistic_write' } });
+        if (t) await this.fail(m, after, t, 'Not sent because the account was disabled', 'FAILED');
+      });
+      return;
+    }
     const claimed = await this.tx.manager.query(
       `UPDATE transfers SET status = 'PROCESSING', attempts = attempts + 1, updated_at = now() WHERE id = $1 AND status = 'PENDING' RETURNING id`,
       [transferId],

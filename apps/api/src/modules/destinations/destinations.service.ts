@@ -4,6 +4,7 @@ import type { BeneficiaryInput, WalletInput } from '@paysplit/contracts';
 import { In, IsNull } from 'typeorm';
 import { AppError, conflict, notFound } from '../../common/errors';
 import { AuditService } from '../../core/audit.service';
+import { onceForKey } from '../../core/idempotency';
 import { accountCode, LedgerService } from '../../core/ledger.service';
 import { ProvidersService } from '../../core/providers.service';
 import { TxService } from '../../core/tx.service';
@@ -88,8 +89,12 @@ export class DestinationsService {
   }
 
   /** FR-11: move money from a wallet back to the salary account. Ledger-only, instant. */
-  async withdrawToSalary(user: User, walletId: string, amountKobo: number) {
+  async withdrawToSalary(user: User, walletId: string, amountKobo: number, key: string) {
     assertKycApproved(user);
+    return onceForKey(this.tx.manager, user.id, key, `POST /wallets/${walletId}/withdraw ${amountKobo}`, () => this.withdrawOnce(user, walletId, amountKobo));
+  }
+
+  private withdrawOnce(user: User, walletId: string, amountKobo: number) {
     return this.tx.run(async (m) => {
       const w = await m.getRepository(Wallet).findOne({ where: { id: walletId, userId: user.id, archivedAt: IsNull() } });
       if (!w) throw notFound('Wallet');
