@@ -46,14 +46,14 @@ export default function RunDetail({ params }: { params: Promise<{ id: string }> 
           {r.items.map((i) => (
             <li key={i.id} className="flex flex-wrap items-center gap-3 p-4">
               <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent-soft text-xs font-bold text-accent-strong">{i.ruleSnapshot.priority}</span>
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-medium">{i.ruleSnapshot.name}</p>
+              <div className="min-w-[calc(100%-44px)] flex-1 sm:min-w-0">
+                <p className="font-medium sm:truncate">{i.ruleSnapshot.name}</p>
                 <p className="text-xs text-muted">
                   {i.ruleSnapshot.method === 'FIXED' ? formatNaira(i.ruleSnapshot.value) : formatPercent(i.ruleSnapshot.value)} → {i.destinationName}
                   {i.transfer?.failureReason ? ` · ${i.transfer.failureReason}` : i.reason ? ` · ${i.reason}` : ''}
                 </p>
               </div>
-              {i.amountKobo > 0 && <Money kobo={i.amountKobo} className="font-semibold" />}
+              {i.amountKobo > 0 && <Money kobo={i.amountKobo} className="ml-11 font-semibold sm:ml-0" />}
               <Badge status={i.status} />
             </li>
           ))}
