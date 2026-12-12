@@ -1,4 +1,13 @@
 import { z } from 'zod';
+
+/** YYYY-MM-DD that is a real calendar day (rejects 2026-02-31 instead of failing in SQL). */
+export const calendarDate = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, 'Use the format YYYY-MM-DD')
+  .refine((v) => {
+    const d = new Date(`${v}T00:00:00Z`);
+    return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v;
+  }, 'Enter a real date');
 import {
   WALLET_COLORS,
   BENEFICIARY_CATEGORIES,
@@ -132,8 +141,8 @@ export const transactionQuerySchema = listQuerySchema.extend({
   walletId: uuid.optional(),
   beneficiaryId: uuid.optional(),
   direction: z.enum(['in', 'out']).optional(),
-  from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
-  to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  from: calendarDate.optional(),
+  to: calendarDate.optional(),
 });
 
 export const adminTestPayInSchema = z.object({ userId: uuid, amountKobo: kobo, narration: z.string().max(100).optional() });

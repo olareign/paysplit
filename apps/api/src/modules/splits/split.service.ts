@@ -21,6 +21,7 @@ import {
 } from '../../entities';
 import { assertKycApproved } from '../onboarding/kyc-gate';
 import { allocate } from './allocate';
+import { transferReference } from './transfer-reference';
 
 export interface PayInInput {
   userId: string;
@@ -101,7 +102,8 @@ export class SplitService implements OnModuleInit {
     const payment = await this.tx.manager.getRepository(SalaryPayment).findOneByOrFail({ id: paymentId });
     const user = await this.tx.manager.getRepository(User).findOneByOrFail({ id: payment.userId });
     let note: string | null = null;
-    if (user.kycStatus !== 'APPROVED') note = 'Not split automatically because identity verification was not complete.';
+    if (user.disabledAt) note = 'Not split automatically because the account is disabled.';
+    else if (user.kycStatus !== 'APPROVED') note = 'Not split automatically because identity verification was not complete.';
     else if (!(await this.tx.manager.getRepository(SplitRule).exists({ where: { userId: user.id, status: 'ACTIVE', deletedAt: IsNull() } })))
       note = 'Not split automatically because there were no active rules.';
     if (note) {
@@ -161,7 +163,9 @@ export class SplitService implements OnModuleInit {
     const existing = await this.tx.manager.getRepository(IdempotencyKey).findOne({ where: { userId: user.id, key } });
     if (existing?.response) return existing.response;
     if (existing) throw new AppError('IN_PROGRESS', 'This request is already being processed.', 409);
-    await this.tx.manager.createQueryBuilder().insert().into(IdempotencyKey).values({ userId: user.id, key, route }).orIgnore().execute();
+    const claim = await this.tx.manager.createQueryBuilder().insert().into(IdempotencyKey).values({ userId: user.id, key, route }).orIgnore().returning(['key']).execute();
+    // Another request with the same key got here first: it owns the run, so do not run (or delete its key).
+    if (!Array.isArray(claim.raw) || claim.raw.length === 0) throw new AppError('IN_PROGRESS', 'This request is already being processed.', 409);
     try {
       const payment = await this.nextUnsplit(this.tx.manager, user.id);
       if (!payment) throw new AppError('NOTHING_TO_SPLIT', 'There is no unsplit salary to run right now.', 409);
@@ -258,7 +262,7 @@ export class SplitService implements OnModuleInit {
           await items.insert({ ...base, destinationName, status: 'FAILED', reason: limitReason });
           continue;
         }
-        const reference = `PS-${run.id.slice(0, 8)}-${position}-${Date.now().toString(36)}`.toUpperCase();
+        const reference = transferReference(run.id, position);
         const ltx = await this.ledger.post(m, {
           reference: `SPLIT-${run.id}-${position}`,
           userId,

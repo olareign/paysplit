@@ -169,8 +169,10 @@ export class AdminService {
    * FR-31: a test salary pay-in that goes through the same provider-event pipeline as a real webhook,
    * clearly labelled as ADMIN_TEST. Refused outside test/staging so it can never mint money in production.
    */
-  async testPayIn(admin: User, input: { userId: string; amountKobo: number; narration?: string }, appEnv: string, ip: string | null) {
+  async testPayIn(admin: User, input: { userId: string; amountKobo: number; narration?: string }, appEnv: string, ip: string | null, liveKeys = false) {
     if (appEnv === 'production') throw new AppError('NOT_ALLOWED', 'Test pay-ins are disabled in production.', 403);
+    // Minted test salary could otherwise be paid out as real money through a live payment key.
+    if (liveKeys) throw new AppError('NOT_ALLOWED', 'Test pay-ins are disabled while live payment keys are configured.', 403);
     await this.assertInScope(admin, input.userId);
     const account = await this.tx.manager.getRepository(CollectionAccount).findOneBy({ userId: input.userId });
     if (!account || account.status !== 'ACTIVE' || !account.providerCustomerCode)
