@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import type { BeneficiaryInput, WalletInput } from '@paysplit/contracts';
 import { In, IsNull } from 'typeorm';
@@ -96,7 +97,8 @@ export class DestinationsService {
       const wallet = await this.ledger.lock(m, accountCode.wallet(user.id, walletId));
       if (wallet.balanceKobo < amountKobo) throw new AppError('INSUFFICIENT_FUNDS', 'This wallet does not have that much.', 422, { amountKobo: 'More than the wallet balance' });
       const ltx = await this.ledger.post(m, {
-        reference: `WDR-${Date.now()}-${walletId.slice(0, 8)}`,
+        // A random id, not the clock: two withdrawals in the same millisecond must not share a reference.
+        reference: `WDR-${walletId.slice(0, 8)}-${randomUUID()}`,
         userId: user.id,
         kind: 'WALLET_TO_SALARY',
         amountKobo,
