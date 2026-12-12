@@ -1,4 +1,4 @@
-import { createCipheriv, createDecipheriv, createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
+import { createHmac, createCipheriv, createDecipheriv, createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 
 export const sha256 = (v: string) => createHash('sha256').update(v).digest('hex');
 export const randomToken = () => randomBytes(32).toString('base64url');
@@ -24,4 +24,12 @@ export function decrypt(payload: string, keyB64: string): string {
   const decipher = createDecipheriv('aes-256-gcm', Buffer.from(keyB64, 'base64'), iv);
   decipher.setAuthTag(tag);
   return Buffer.concat([decipher.update(enc), decipher.final()]).toString('utf8');
+}
+
+/**
+ * Keyed fingerprint of an identity number (BVN/NIN) so the same ID can be matched across accounts without
+ * storing it. HMAC with the data key: without the key, the 11-digit space cannot be brute-forced from the hash.
+ */
+export function idFingerprint(idType: string, idNumber: string, keyB64: string): string {
+  return createHmac('sha256', Buffer.from(keyB64, 'base64')).update(`${idType}:${idNumber}`).digest('hex');
 }
