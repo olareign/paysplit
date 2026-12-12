@@ -19,7 +19,7 @@ export interface CollectionAccountResult {
 export type TransferOutcome =
   | { state: 'success'; providerRef: string | null }
   | { state: 'pending'; providerRef: string | null }
-  | { state: 'failed'; providerRef: string | null; reason: string }
+  | { state: 'failed'; providerRef: string | null; reason: string; /** Provider says money already sent came back. */ reversed?: boolean }
   /** Network error or timeout: we do not know. Never retry blindly; reconcile with getTransfer first. */
   | { state: 'unknown'; reason: string }
   | { state: 'not_found' };
