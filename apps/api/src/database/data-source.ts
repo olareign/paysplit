@@ -4,8 +4,9 @@ import { ENTITIES } from '../entities';
 import { InitialSchema1765280000000 } from './migrations/1765280000000-initial-schema';
 import { SetupChecklistFields1765390000000 } from './migrations/1765390000000-setup-checklist-fields';
 import { UserAvatar1765480000000 } from './migrations/1765480000000-user-avatar';
+import { SupportAndIdFingerprint1765570000000 } from './migrations/1765570000000-support-and-id-fingerprint';
 
-export const MIGRATIONS = [InitialSchema1765280000000, SetupChecklistFields1765390000000, UserAvatar1765480000000];
+export const MIGRATIONS = [InitialSchema1765280000000, SetupChecklistFields1765390000000, UserAvatar1765480000000, SupportAndIdFingerprint1765570000000];
 
 export function dataSourceOptions(url: string, ssl: boolean): DataSourceOptions {
   return {

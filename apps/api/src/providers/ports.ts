@@ -55,6 +55,11 @@ export interface VerificationProvider {
   readonly configured: boolean;
   lookupIdentity(idType: 'BVN' | 'NIN', idNumber: string): Promise<IdentityRecord>;
   /** Liveness + face match of a selfie against the identity photo. */
+  /**
+   * True for a provider's published sandbox number while pointed at its sandbox. Every tester shares that
+   * number, so the one-identity-per-account rule does not apply to it. Never true against a live service.
+   */
+  isSharedTestId?(idType: 'BVN' | 'NIN', idNumber: string): boolean;
   verifySelfie(idType: 'BVN' | 'NIN', idNumber: string, selfieBase64: string): Promise<{ live: boolean; match: boolean; confidence: number; providerRef: string | null }>;
 }
 

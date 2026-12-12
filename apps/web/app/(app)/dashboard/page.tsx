@@ -90,27 +90,27 @@ export default function DashboardPage() {
       <div>
       {/* Hero 6003:23278 */}
       <section
-        className="relative overflow-hidden px-[12px] pb-[20px] pt-[270px] md:px-[36px] md:pt-[290px] xl:h-[341px] xl:pt-0"
+        className="relative overflow-hidden px-[12px] pb-[20px] pt-[270px] md:h-[300px] md:px-[36px] md:pt-0 xl:h-[341px]"
         style={{
           background:
             'radial-gradient(60% 110% at 67% 100%, rgba(51,167,245,.23) 0%, rgba(51,167,245,.17) 45%, rgba(51,167,245,0) 100%), radial-gradient(37% 110% at 13% 105%, rgba(51,167,245,.31) 0%, rgba(51,167,245,0) 100%), linear-gradient(90deg,#000 0%,#121212 100%)',
         }}
       >
         <NotificationStack welcome={!verified} />
-        <div className="relative flex flex-col gap-[16px] md:flex-row md:items-end md:justify-between xl:absolute xl:inset-x-[36px] xl:bottom-[20px]">
-          <div className="flex flex-col gap-[12px]">
-            <h1 className="font-[Arimo,sans-serif] text-[28px] leading-[34px] text-white md:text-[38px] md:leading-[44px]">
+        <div className="relative flex flex-col gap-[16px] md:absolute md:inset-x-[36px] md:bottom-[20px] md:flex-row md:items-end md:justify-between">
+          <div className="flex flex-col gap-[12px] md:max-w-[calc(50%-120px)] xl:max-w-none">
+            <h1 className="font-[Arimo,sans-serif] text-[28px] leading-[34px] text-white md:text-[24px] md:leading-[30px] lg:text-[30px] lg:leading-[36px] xl:text-[38px] xl:leading-[44px]">
               {greeting(now)}, {me.firstName}!
             </h1>
-            <p className="text-[16px] text-[#c1c1c1]">
+            <p className="text-[16px] text-[#c1c1c1] md:text-[14px] xl:text-[16px]">
               <span className="font-semibold text-white">{date.weekday},</span> {date.rest}
             </p>
           </div>
           <div className="grid grid-cols-2 gap-[12px] md:flex">
-            <a href="/api/statements?format=csv" download className="flex h-[60px] items-center justify-center gap-[8px] rounded-[12px] border border-white/40 bg-black/20 px-[20px] text-[14px] text-white">
+            <a href="/api/statements?format=csv" download className="flex h-[60px] items-center justify-center gap-[8px] rounded-[12px] border border-white/40 bg-black/20 px-[20px] text-[14px] text-white md:h-[48px] md:px-[14px] xl:h-[60px] xl:px-[20px]">
               Export <Image src="/figma/export-16.svg" alt="" width={16} height={16} />
             </a>
-            <Link href="/destinations?new=wallet" className="flex h-[60px] items-center justify-center gap-[8px] rounded-[12px] bg-[#33a7f5] px-[20px] text-[14px] text-white">
+            <Link href="/destinations?new=wallet" className="flex h-[60px] items-center justify-center gap-[8px] rounded-[12px] bg-[#33a7f5] px-[20px] text-[14px] text-white md:h-[48px] md:px-[14px] xl:h-[60px] xl:px-[20px]">
               <Image src="/figma/plus-16.svg" alt="" width={16} height={16} /> Create Wallet
             </Link>
           </div>
@@ -216,10 +216,10 @@ function NotificationStack({ welcome }: { welcome: boolean }) {
   const cur = items[i % items.length] ?? items[0]!;
   const fill = 'radial-gradient(120% 90% at 24% 81%, rgba(51,167,245,.23) 0%, rgba(51,167,245,.17) 45%, rgba(51,167,245,0) 100%), #000';
   return (
-    <div className="absolute left-[12px] right-[12px] top-[20px] h-[220px] md:left-[36px] md:right-[36px] md:h-[240px] xl:left-[558px] xl:right-auto xl:top-[98px] xl:h-[243px] xl:w-[329px]">
-      <div className="absolute left-[72px] top-[128px] hidden h-[340px] w-[352px] rounded-[20px] opacity-15 xl:block" style={{ background: fill }} aria-hidden />
-      <div className="absolute left-[34px] top-[47px] hidden h-[340px] w-[346px] rounded-[20px] opacity-35 xl:block" style={{ background: fill }} aria-hidden />
-      <div className="absolute inset-0 flex flex-col gap-[20px] rounded-[20px] p-[20px] xl:h-[323px]" style={{ background: fill }}>
+    <div className="absolute left-[12px] right-[12px] top-[20px] h-[220px] md:left-1/2 md:right-auto md:top-[64px] md:h-[200px] md:w-[184px] md:-translate-x-1/2 lg:w-[260px] xl:left-[558px] xl:top-[98px] xl:h-[243px] xl:w-[329px] xl:translate-x-0">
+      <div className="absolute left-[72px] top-[128px] hidden h-[340px] w-[352px] rounded-[20px] opacity-15 lg:block" style={{ background: fill }} aria-hidden />
+      <div className="absolute left-[34px] top-[47px] hidden h-[340px] w-[346px] rounded-[20px] opacity-35 lg:block" style={{ background: fill }} aria-hidden />
+      <div className="absolute inset-0 flex flex-col gap-[20px] rounded-[20px] p-[20px] md:h-[270px] md:gap-[14px] md:p-[16px] xl:h-[323px] xl:gap-[20px] xl:p-[20px]" style={{ background: fill }}>
         <div className="flex items-center justify-between text-[14px]">
           <span className="flex items-center gap-[7px] text-white">
             <Image src="/figma/bell-15.svg" alt="" width={14} height={14} /> Notification
@@ -228,12 +228,12 @@ function NotificationStack({ welcome }: { welcome: boolean }) {
             View <Image src="/figma/chev-right-blue.svg" alt="" width={15} height={15} />
           </Link>
         </div>
-        <p className="line-clamp-4 text-[16px] leading-[24px] text-white md:text-[18px] md:leading-[27px]" aria-live="polite">
+        <p className="line-clamp-4 text-[16px] leading-[24px] text-white md:text-[15px] md:leading-[22px] xl:text-[18px] xl:leading-[27px]" aria-live="polite">
           {cur.body}
         </p>
       </div>
       {items.length > 1 && (
-        <div className="absolute bottom-[12px] left-1/2 flex -translate-x-1/2 gap-[2px] xl:bottom-[-17px] xl:left-[137px] xl:translate-x-0">
+        <div className="absolute bottom-[12px] left-1/2 flex -translate-x-1/2 gap-[2px] md:bottom-[-17px] xl:left-[137px] xl:translate-x-0">
           {items.map((n, k) => (
             <button key={n.id} onClick={() => setI(k)} aria-label={`Show notification ${k + 1}`} className={clsx('h-[4px] rounded-[40px]', k === i ? 'w-[30px] bg-[#33a7f5]' : 'w-[8px] bg-[#17415d]')} />
           ))}

@@ -14,6 +14,7 @@ import {
   DESTINATION_TYPES,
   ID_TYPES,
   RULE_METHODS,
+  SUPPORT_CATEGORIES,
   WALLET_CATEGORIES,
 } from './enums';
 
@@ -73,6 +74,18 @@ export const profileSchema = z.object({
   emailNotifications: z.boolean().optional(),
 });
 export type ProfileInput = z.infer<typeof profileSchema>;
+
+/** FR-33: an admin edits their own name and phone. Email is the sign-in identity and stays fixed. */
+export const adminProfileSchema = z.object({
+  firstName: name,
+  lastName: name,
+  phoneNumber: z
+    .string()
+    .transform((v) => normalisePhone(v) ?? v)
+    .pipe(z.string().regex(/^0\d{10}$/, 'Enter a valid Nigerian mobile number'))
+    .nullable(),
+});
+export type AdminProfileInput = z.infer<typeof adminProfileSchema>;
 
 export const kycIdentitySchema = z.object({
   idType: z.enum(ID_TYPES),
@@ -163,4 +176,39 @@ export interface ApiError {
   code: string;
   message: string;
   fields?: Record<string, string>;
+}
+
+/** A signed-in user's message to support (Settings → Contact support). */
+export const supportRequestSchema = z.object({
+  category: z.enum(SUPPORT_CATEGORIES),
+  message: z.string().trim().min(10, 'Tell us a little more (at least 10 characters)').max(2000, 'Keep it under 2,000 characters'),
+});
+export type SupportRequestInput = z.infer<typeof supportRequestSchema>;
+
+/** Reporting window for the admin success metrics (PRD 4.2). */
+export const METRIC_WINDOWS = ['7', '30', '90', 'all'] as const;
+export const metricsQuerySchema = z.object({ window: z.enum(METRIC_WINDOWS).default('30') });
+export type MetricWindow = (typeof METRIC_WINDOWS)[number];
+
+export interface Metric {
+  key: string;
+  name: string;
+  /** What is counted, in plain words, so the number can be checked by hand. */
+  definition: string;
+  /** Who acts when it moves. */
+  owner: string;
+  kind: 'rate' | 'count';
+  numerator: number;
+  denominator: number;
+  /** Percentage 0–100 for rates (null when there is nothing to measure yet); the count for counts. */
+  value: number | null;
+  /** Lower is better for failure, duplicate and support metrics. */
+  goodWhen: 'higher' | 'lower';
+  breakdown?: Record<string, number>;
+}
+export interface MetricsReport {
+  window: MetricWindow;
+  since: string | null;
+  generatedAt: string;
+  metrics: Metric[];
 }

@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { AdminProfileInput } from '@paysplit/contracts';
 import { randomUUID } from 'node:crypto';
 import { In, IsNull } from 'typeorm';
 import { AppError, notFound } from '../../common/errors';
@@ -80,6 +81,16 @@ export class AdminService {
       openTransfers: row.transfers_open,
       eventErrors: row.event_errors,
     };
+  }
+
+  async updateOwnProfile(admin: User, input: AdminProfileInput, ip: string | null) {
+    return this.tx.run(async (m) => {
+      const changed = (['firstName', 'lastName', 'phoneNumber'] as const).filter((k) => admin[k] !== input[k]);
+      await m.getRepository(User).update({ id: admin.id }, input);
+      // Field names only: the phone number is personal data and stays out of the log.
+      await this.audit.log({ actorId: admin.id, userId: admin.id, action: 'admin.profile_updated', entity: 'user', entityId: admin.id, ip, meta: { changed } }, m);
+      return { firstName: input.firstName, lastName: input.lastName, phoneNumber: input.phoneNumber };
+    });
   }
 
   async users(admin: User, q: { page: number; pageSize: number; search?: string; kycStatus?: string }) {

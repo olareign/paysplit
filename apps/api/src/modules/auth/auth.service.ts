@@ -62,7 +62,12 @@ export class AuthService {
     const user = await this.tx.manager.getRepository(User).findOne({ where: { email } });
     if (!user) return;
     if (purpose === 'VERIFY' && user.emailVerifiedAt) return;
-    await this.sendCode(user, purpose);
+    // Public route: a "wait a minute" answer would only come back for real accounts and reveal them.
+    // The earlier code is still valid, so a silent no-op loses nothing.
+    await this.sendCode(user, purpose).catch((e: unknown) => {
+      if (e instanceof AppError && e.code === 'CODE_RECENTLY_SENT') return;
+      throw e;
+    });
   }
 
   private async sendCode(user: User, purpose: 'VERIFY' | 'RESET') {
@@ -136,10 +141,13 @@ export class AuthService {
       await verify(await dummyHash, input.password).catch(() => false);
       throw invalid;
     }
-    if (user.disabledAt) throw new AppError('ACCOUNT_DISABLED', 'This account is disabled. Contact support.', 403);
-    if (user.lockedUntil && user.lockedUntil > new Date())
-      throw new AppError('ACCOUNT_LOCKED', 'Too many wrong passwords. Try again in 15 minutes or reset your password.', 423);
     const ok = await verify(user.passwordHash, input.password).catch(() => false);
+    const locked = Boolean(user.lockedUntil && user.lockedUntil > new Date());
+    // A wrong password on a locked account gets the same answer as an unknown email, and is not counted,
+    // so lock and disabled states are only revealed to someone who already knows the password.
+    if (!ok && locked) throw invalid;
+    if (ok && locked) throw new AppError('ACCOUNT_LOCKED', 'Too many wrong passwords. Try again in 15 minutes or reset your password.', 423);
+    if (ok && user.disabledAt) throw new AppError('ACCOUNT_DISABLED', 'This account is disabled. Contact support.', 403);
     if (!ok) {
       await this.tx.run(async (m) => {
         // Lock the row so parallel guesses are all counted.
@@ -213,6 +221,8 @@ export class AuthService {
     const passwordHash = await this.hashPassword(next);
     await this.tx.run(async (m) => {
       await m.getRepository(User).update({ id: user.id }, { passwordHash });
+      // A reset code sent before the change must not work after it.
+      await m.getRepository(EmailCode).update({ userId: user.id, purpose: 'RESET', usedAt: IsNull() }, { usedAt: new Date() });
       await m
         .createQueryBuilder()
         .update(Session)

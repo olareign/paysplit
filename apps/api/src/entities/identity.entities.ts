@@ -55,6 +55,8 @@ export class KycCheck extends BaseEntity {
   @Column({ name: 'id_last4', type: 'varchar', length: 4 }) idLast4: string;
   /** Encrypted full id number, needed once for the selfie match. Cleared when the check finishes. */
   @Column({ name: 'id_number_enc', type: 'text', nullable: true }) idNumberEnc: string | null;
+  /** Keyed HMAC of type + number (see idFingerprint): one verified identity per account, without storing the ID. */
+  @Index('IDX_kyc_checks_id_hash') @Column({ name: 'id_hash', type: 'varchar', length: 64, nullable: true }) idHash: string | null;
   @Column({ name: 'provider_ref', type: 'varchar', length: 120, nullable: true }) providerRef: string | null;
   @Column({ type: 'varchar', length: 30 }) status: KycStatus;
   @Column({ type: 'varchar', length: 300, nullable: true }) reason: string | null;

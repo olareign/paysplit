@@ -2,6 +2,7 @@ import { Inject, Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { formatNaira } from '@paysplit/contracts';
 import { EntityManager, In, IsNull, LessThan } from 'typeorm';
 import { AppError, notFound } from '../../common/errors';
+import { onceForKey } from '../../core/idempotency';
 import { ENV, Env } from '../../config/env';
 import { AuditService } from '../../core/audit.service';
 import { JOB, JobsService } from '../../core/jobs.service';
@@ -10,7 +11,6 @@ import { NotificationsService } from '../../core/notifications.service';
 import { AfterCommit, TxService } from '../../core/tx.service';
 import {
   Beneficiary,
-  IdempotencyKey,
   SalaryPayment,
   SplitRule,
   SplitRun,
@@ -159,24 +159,12 @@ export class SplitService implements OnModuleInit {
   /** Manual run (FR-18) with an Idempotency-Key: a retried request returns the original result. */
   async runNow(user: User, key: string) {
     assertKycApproved(user);
-    const route = 'POST /splits/run-now';
-    const existing = await this.tx.manager.getRepository(IdempotencyKey).findOne({ where: { userId: user.id, key } });
-    if (existing?.response) return existing.response;
-    if (existing) throw new AppError('IN_PROGRESS', 'This request is already being processed.', 409);
-    const claim = await this.tx.manager.createQueryBuilder().insert().into(IdempotencyKey).values({ userId: user.id, key, route }).orIgnore().returning(['key']).execute();
-    // Another request with the same key got here first: it owns the run, so do not run (or delete its key).
-    if (!Array.isArray(claim.raw) || claim.raw.length === 0) throw new AppError('IN_PROGRESS', 'This request is already being processed.', 409);
-    try {
+    return onceForKey(this.tx.manager, user.id, key, 'POST /splits/run-now', async () => {
       const payment = await this.nextUnsplit(this.tx.manager, user.id);
       if (!payment) throw new AppError('NOTHING_TO_SPLIT', 'There is no unsplit salary to run right now.', 409);
       const run = await this.execute(payment.id, 'MANUAL');
-      const response = { runId: run.id, status: run.status };
-      await this.tx.manager.getRepository(IdempotencyKey).update({ userId: user.id, key }, { response });
-      return response;
-    } catch (err) {
-      await this.tx.manager.getRepository(IdempotencyKey).delete({ userId: user.id, key, response: IsNull() });
-      throw err;
-    }
+      return { runId: run.id, status: run.status };
+    });
   }
 
   private async names(m: EntityManager, userId: string) {
