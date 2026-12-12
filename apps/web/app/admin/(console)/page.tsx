@@ -60,6 +60,20 @@ export default function AdminHome() {
           {s.runsNeedAttention > 0 && <Link href="/admin/runs?status=PARTIALLY_COMPLETED" className="underline">{s.runsNeedAttention} split run{s.runsNeedAttention > 1 ? 's' : ''} need attention.</Link>} {s.eventErrors > 0 && `${s.eventErrors} provider event${s.eventErrors > 1 ? 's' : ''} failed to process.`}
         </p>
       )}
+      {/* Off the board: one row of links to the operations pages the PRD and scope ask for. */}
+      <nav aria-label="Operations" className="mx-[16px] mt-[16px] grid grid-cols-2 gap-[8px] sm:flex sm:flex-wrap md:mx-[36px]">
+        {([
+          ['/admin/metrics', 'Success metrics'],
+          ['/admin/reconciliation', 'Reconciliation'],
+          ['/admin/support', 'Support requests'],
+          ['/admin/runs', 'Split runs'],
+          ['/admin/payments', 'Salary payments'],
+        ] as const).map(([href, label], i, all) => (
+          <Link key={href} href={href} className={`flex h-[44px] items-center justify-center gap-[4px] rounded-[10px] border border-[#e4e4e4] bg-white px-[14px] text-[14px] text-[#171918] ${i === all.length - 1 && all.length % 2 ? 'col-span-2' : ''}`}>
+            {label} <ChevronRight className="size-[16px]" />
+          </Link>
+        ))}
+      </nav>
       <div className="mx-[8px] mt-[24px] grid gap-[16px] rounded-[32px] border border-[#e4e4e4] bg-white p-[8px] md:mx-[20px] md:p-[16px] xl:grid-cols-2">
         <Panel title="Recent Users" search={qu} onSearch={setQu} footer={<>
           <span>Showing {users.data?.items.length ?? 0} of {users.data?.total ?? 0} users</span>
