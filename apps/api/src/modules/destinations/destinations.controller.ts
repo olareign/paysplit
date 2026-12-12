@@ -1,9 +1,10 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Headers, HttpCode, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { beneficiarySchema, beneficiaryUpdateSchema, resolveAccountSchema, walletSchema, walletWithdrawSchema } from '@paysplit/contracts';
 import { z } from 'zod';
 import { ZodPipe } from '../../common/zod.pipe';
+import { requireIdempotencyKey } from '../../core/idempotency';
 import type { User } from '../../entities';
 import { CurrentUser } from '../auth/decorators';
 import { DestinationsService } from './destinations.service';
@@ -31,8 +32,13 @@ export class DestinationsController {
     await this.svc.deleteWallet(u.id, wid);
   }
   @HttpCode(200) @Post('wallets/:id/withdraw')
-  withdraw(@CurrentUser() u: User, @Param('id', id) wid: string, @Body(new ZodPipe(walletWithdrawSchema)) b: z.infer<typeof walletWithdrawSchema>) {
-    return this.svc.withdrawToSalary(u, wid, b.amountKobo);
+  withdraw(
+    @CurrentUser() u: User,
+    @Param('id', id) wid: string,
+    @Body(new ZodPipe(walletWithdrawSchema)) b: z.infer<typeof walletWithdrawSchema>,
+    @Headers('idempotency-key') key: string | undefined,
+  ) {
+    return this.svc.withdrawToSalary(u, wid, b.amountKobo, requireIdempotencyKey(key));
   }
 
   @Get('banks') banks(@CurrentUser() u: User) {

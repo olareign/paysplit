@@ -1,5 +1,5 @@
 'use client';
-import { changePasswordSchema, formatNaira, profileSchema } from '@paysplit/contracts';
+import { changePasswordSchema, formatNaira, profileSchema, SUPPORT_CATEGORIES, supportRequestSchema, type SupportCategory } from '@paysplit/contracts';
 import clsx from 'clsx';
 import { ChevronRight, Copy, Download } from 'lucide-react';
 import Image from 'next/image';
@@ -309,6 +309,65 @@ function AccountCard() {
 
 // ---------------- web ----------------
 
+const SUPPORT_TOPICS: Record<SupportCategory, string> = {
+  ONBOARDING: 'Signing up or verification',
+  SALARY_PAYMENTS: 'Salary payments',
+  RULES: 'Split rules',
+  TRANSFERS: 'Transfers to beneficiaries',
+  OTHER: 'Something else',
+};
+
+function SupportModal({ onClose }: { onClose: () => void }) {
+  const toast = useToast();
+  const f = useForm(supportRequestSchema);
+  const [v, setV] = useState<{ category: SupportCategory | ''; message: string }>({ category: '', message: '' });
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    addEventListener('keydown', k);
+    return () => removeEventListener('keydown', k);
+  }, [onClose]);
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-[12px]" role="dialog" aria-modal aria-label="Contact support" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <form
+        noValidate
+        className="flex w-full max-w-[480px] flex-col gap-[16px] rounded-[20px] bg-white p-[24px]"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const ok = await f.submit({ category: v.category || undefined, message: v.message }, (d) => api('/support/requests', { method: 'POST', body: d }));
+          if (ok !== undefined) {
+            toast('ok', 'Message sent. Our support team will reply by email.');
+            onClose();
+          }
+        }}
+      >
+        <div>
+          <h2 className="text-[20px] font-medium text-[#171918]">Contact support</h2>
+          <p className="text-[14px] text-[#7c7c7c]">We reply by email to the address on your account. Never include your password or full BVN/NIN.</p>
+        </div>
+        {f.error && <p role="alert" className="rounded-[12px] border border-[#fda29b] bg-[#fef3f2] px-[14px] py-[10px] text-[14px] text-[#b42318]">{f.error}</p>}
+        <div>
+          <label className={lbl} htmlFor="support-topic">What is it about?</label>
+          <select id="support-topic" value={v.category} onChange={(e) => (setV({ ...v, category: e.target.value as SupportCategory }), f.clearField('category'))} className="h-[60px] w-full rounded-[12px] border border-[#d0d5dd] bg-white px-[14px] text-[16px] text-[#101828] outline-none focus:border-[#33a7f5]" aria-invalid={Boolean(f.fieldErrors.category)}>
+            <option value="" disabled>Choose a topic</option>
+            {SUPPORT_CATEGORIES.map((c) => <option key={c} value={c}>{SUPPORT_TOPICS[c]}</option>)}
+          </select>
+          {f.fieldErrors.category && <p className="mt-[6px] text-[14px] text-[#d92d20]">Choose a topic</p>}
+        </div>
+        <div>
+          <label className={lbl} htmlFor="support-message">Message</label>
+          <textarea id="support-message" rows={5} maxLength={2000} placeholder="Tell us what happened and when" value={v.message} onChange={(e) => (setV({ ...v, message: e.target.value }), f.clearField('message'))}
+            className="w-full rounded-[12px] border border-[#d0d5dd] bg-white px-[14px] py-[12px] text-[16px] text-[#101828] outline-none placeholder:text-[#667085] focus:border-[#33a7f5]" aria-invalid={Boolean(f.fieldErrors.message)} />
+          {f.fieldErrors.message && <p className="mt-[6px] text-[14px] text-[#d92d20]">{f.fieldErrors.message}</p>}
+        </div>
+        <div className="grid grid-cols-2 gap-[12px]">
+          <button type="button" onClick={onClose} className="h-[48px] rounded-[12px] border border-[#d0d5dd] text-[16px] text-[#344054]">Cancel</button>
+          <button type="submit" disabled={f.busy} className="h-[48px] rounded-[12px] bg-[#33a7f5] text-[16px] text-white disabled:opacity-60">{f.busy ? 'Sending…' : 'Send'}</button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
 function PasswordModal({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -332,6 +391,7 @@ function Web() {
   const { me } = useMe();
   const copy = useCopy();
   const [pw, setPw] = useState(false);
+  const [help, setHelp] = useState(false);
   const { data: wallets } = useSWR<Wallet[]>('/wallets', fetcher);
   const since = new Intl.DateTimeFormat('en-US', { timeZone: TZ, month: 'long', year: 'numeric' }).format(new Date(me.memberSince));
   const panel = 'flex flex-col gap-[10px] rounded-[24px] border border-[#e4e4e4] bg-[#f9f9f9] p-[8px]';
@@ -397,8 +457,11 @@ function Web() {
               </p>
             )}
             <h2 className="px-[20px] pt-[12px] text-[18px] text-[#171918]">Here to help</h2>
-            <div className="rounded-[16px] border border-[#e4e4e4] bg-white p-[14px] text-[14px] text-[#7c7c7c]">
-              Questions about your account? Our support team is available around the clock. Reply to any PaySplit email to reach them.
+            <div className="flex flex-col gap-[12px] rounded-[16px] border border-[#e4e4e4] bg-white p-[14px] text-[14px] text-[#7c7c7c]">
+              Questions about your account? Send our support team a message and we will reply by email.
+              <button onClick={() => setHelp(true)} className="h-[44px] w-full rounded-[10px] border border-[#33a7f5] text-[14px] text-[#33a7f5]">
+                Contact support
+              </button>
             </div>
           </section>
         </div>
@@ -433,6 +496,7 @@ function Web() {
         </section>
       </div>
       {pw && <PasswordModal onClose={() => setPw(false)} />}
+      {help && <SupportModal onClose={() => setHelp(false)} />}
     </div>
   );
 }

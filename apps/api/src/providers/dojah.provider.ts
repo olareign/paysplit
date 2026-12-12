@@ -6,6 +6,10 @@ interface DojahResponse<T> {
   error?: string;
 }
 
+/** Dojah's published sandbox numbers (docs.dojah.io → Sandbox & test data). They only resolve on the sandbox host. */
+export const DOJAH_SANDBOX_IDS: Record<'BVN' | 'NIN', string> = { NIN: '70123456789', BVN: '22222222222' };
+const SANDBOX_HOST = 'sandbox.dojah.io';
+
 /** Dojah adapter: BVN/NIN lookup, liveness and selfie match. */
 export class DojahVerificationProvider implements VerificationProvider {
   readonly name = 'dojah';
@@ -18,6 +22,10 @@ export class DojahVerificationProvider implements VerificationProvider {
 
   get configured() {
     return Boolean(this.appId && this.secretKey);
+  }
+
+  isSharedTestId(idType: 'BVN' | 'NIN', idNumber: string) {
+    return new URL(this.baseUrl).hostname === SANDBOX_HOST && DOJAH_SANDBOX_IDS[idType] === idNumber;
   }
 
   private async req<T>(method: string, path: string, body?: unknown): Promise<T> {

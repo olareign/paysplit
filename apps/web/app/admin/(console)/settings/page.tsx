@@ -1,5 +1,5 @@
 'use client';
-import { changePasswordSchema } from '@paysplit/contracts';
+import { adminProfileSchema, changePasswordSchema } from '@paysplit/contracts';
 import { UserAvatar } from '@/components/user-avatar';
 
 import { useState } from 'react';
@@ -11,14 +11,16 @@ import { api } from '@/lib/api';
 import { useMe } from '@/lib/session';
 import { useForm } from '@/lib/use-form';
 
-/** Board Admin Setting 6464:20118. Name, email and phone are read-only for admins; only the password changes here. */
-const field = 'h-[60px] w-full rounded-[12px] border border-[#d0d5dd] bg-[#f9fafb] px-[14px] text-[16px] text-[#667085]';
+/** Board Admin Setting 6464:20118. FR-33: the admin edits their own name and phone; email is the sign-in identity and stays read-only. */
+const field = 'h-[60px] w-full rounded-[12px] border border-[#d0d5dd] bg-white px-[14px] text-[16px] text-[#101828] outline-none placeholder:text-[#667085] focus:border-[#33a7f5] read-only:bg-[#f9fafb] read-only:text-[#667085]';
 const lbl = 'mb-[8px] block text-[14px] font-medium text-[#344054]';
 const TZ = 'Africa/Lagos';
 
 export default function AdminSettings() {
-  const { me } = useMe();
+  const { me, refresh } = useMe();
   const toast = useToast();
+  const pf = useForm(adminProfileSchema);
+  const [p, setP] = useState({ firstName: me.firstName, lastName: me.lastName, phoneNumber: me.phoneNumber ?? '' });
   const f = useForm(changePasswordSchema);
   const [v, setV] = useState({ currentPassword: '', newPassword: '', again: '' });
   const [mismatch, setMismatch] = useState('');
@@ -44,12 +46,39 @@ export default function AdminSettings() {
         </div>
         <section className="flex flex-col gap-[10px] rounded-[24px] border border-[#e4e4e4] bg-[#f9f9f9] p-[8px]">
           <h2 className="px-[16px] pt-[12px] text-[18px] text-[#171918]">Personal details</h2>
-          <div className="grid gap-[16px] rounded-[20px] border border-[#e4e4e4] bg-white p-[14px] md:grid-cols-2">
-            <div><label className={lbl} htmlFor="a-first">First name</label><input id="a-first" readOnly className={field} value={me.firstName} placeholder="First name" /></div>
-            <div><label className={lbl} htmlFor="a-last">Last name</label><input id="a-last" readOnly className={field} value={me.lastName} placeholder="Last name" /></div>
-            <div><label className={lbl} htmlFor="a-email">Email address</label><input id="a-email" readOnly className={field} value={me.email} placeholder="Email" /></div>
-            <div><label className={lbl} htmlFor="a-phone">Phone Number</label><input id="a-phone" readOnly className={field} value={me.phoneNumber ?? ''} placeholder="Not set" /></div>
-          </div>
+          <form
+            noValidate
+            className="flex flex-col gap-[16px] rounded-[20px] border border-[#e4e4e4] bg-white p-[14px]"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const ok = await pf.submit({ ...p, phoneNumber: p.phoneNumber.trim() || null }, (d) => api('/admin/me', { method: 'PATCH', body: d }));
+              if (ok !== undefined) {
+                await refresh();
+                toast('ok', 'Profile saved.');
+              }
+            }}
+          >
+            {pf.error && <p role="alert" className="rounded-[12px] border border-[#fda29b] bg-[#fef3f2] px-[14px] py-[10px] text-[14px] text-[#b42318]">{pf.error}</p>}
+            <div className="grid gap-[16px] md:grid-cols-2">
+              <div>
+                <label className={lbl} htmlFor="a-first">First name</label>
+                <input id="a-first" className={field} value={p.firstName} maxLength={120} autoComplete="given-name" placeholder="First name" aria-invalid={Boolean(pf.fieldErrors.firstName)} onChange={(e) => (setP({ ...p, firstName: e.target.value }), pf.clearField('firstName'))} />
+                {pf.fieldErrors.firstName && <p className="mt-[6px] text-[14px] text-[#d92d20]">{pf.fieldErrors.firstName}</p>}
+              </div>
+              <div>
+                <label className={lbl} htmlFor="a-last">Last name</label>
+                <input id="a-last" className={field} value={p.lastName} maxLength={120} autoComplete="family-name" placeholder="Last name" aria-invalid={Boolean(pf.fieldErrors.lastName)} onChange={(e) => (setP({ ...p, lastName: e.target.value }), pf.clearField('lastName'))} />
+                {pf.fieldErrors.lastName && <p className="mt-[6px] text-[14px] text-[#d92d20]">{pf.fieldErrors.lastName}</p>}
+              </div>
+              <div><label className={lbl} htmlFor="a-email">Email address</label><input id="a-email" readOnly className={field} value={me.email} placeholder="Email" /></div>
+              <div>
+                <label className={lbl} htmlFor="a-phone">Phone Number</label>
+                <input id="a-phone" className={field} value={p.phoneNumber} inputMode="tel" maxLength={17} autoComplete="tel" placeholder="0803 123 4567" aria-invalid={Boolean(pf.fieldErrors.phoneNumber)} onChange={(e) => (setP({ ...p, phoneNumber: e.target.value }), pf.clearField('phoneNumber'))} />
+                {pf.fieldErrors.phoneNumber && <p className="mt-[6px] text-[14px] text-[#d92d20]">{pf.fieldErrors.phoneNumber}</p>}
+              </div>
+            </div>
+            <button type="submit" disabled={pf.busy} className="h-[40px] self-start rounded-[10px] border border-[#33a7f5] px-[22px] text-[14px] text-[#33a7f5] disabled:opacity-60">{pf.busy ? 'Saving…' : 'Save details'}</button>
+          </form>
           <h2 className="px-[16px] pt-[12px] text-[18px] text-[#171918]">Security</h2>
           <form
             noValidate

@@ -286,16 +286,33 @@ describe('6. transfer outcomes', () => {
 
   beforeAll(async () => {
     u = await createUser(h);
-    for (let i = 0; i < 7; i++) {
+    for (let i = 0; i < 8; i++) {
       const b = await createBeneficiary(u, `Relative ${i}`);
       await createRule(u, { name: `Support ${i}`, destinationType: 'BENEFICIARY', destinationId: b, method: 'FIXED', value: 10_000, priority: 1 });
     }
     await payIn(u, 100_000);
     transfers = await transfersOf(u.user.id);
-    expect(transfers).toHaveLength(7);
+    expect(transfers).toHaveLength(8);
     // The fake provider answers "pending", so every payout is in flight and the money sits in clearing.
     for (const t of transfers) expect(t.status).toBe('PROCESSING');
-    expect(await salaryBal()).toBe(30_000);
+    expect(await salaryBal()).toBe(20_000);
+  });
+
+  it('a payout still queued when the account is disabled is never sent and its money returns', async () => {
+    const svc = h.app.get(TransfersService);
+    const t = transfers[7]!;
+    await h.ds.getRepository(Transfer).update({ id: t.id }, { status: 'PENDING' });
+    await h.ds.getRepository(User).update({ id: u.user.id }, { disabledAt: new Date() });
+    const before = await salaryBal();
+    const calls = h.provider.transferCalls.length;
+    try {
+      await Promise.all([svc.send(t.id), svc.send(t.id)]);
+    } finally {
+      await h.ds.getRepository(User).update({ id: u.user.id }, { disabledAt: null });
+    }
+    expect(h.provider.transferCalls.length).toBe(calls);
+    expect((await h.ds.getRepository(Transfer).findOneByOrFail({ id: t.id })).status).toBe('FAILED');
+    expect(await salaryBal()).toBe(before + t.amountKobo);
   });
 
   it('concurrent success and failed outcomes for one reference leave one terminal state and at most one reversal', async () => {
@@ -395,6 +412,11 @@ describe('6. transfer outcomes', () => {
 
 // ---------- 7. wallet withdraw ----------
 
+/** Wallet withdraw with a fresh Idempotency-Key unless one is given. */
+function withdraw(u: TestUser, w: string, amountKobo: number, key: string = randomUUID()) {
+  return api(h, u).post(`/wallets/${w}/withdraw`, { amountKobo }, { 'Idempotency-Key': key });
+}
+
 describe('7. wallet withdraw (move to salary)', () => {
   it('two concurrent withdrawals whose sum exceeds the balance: exactly one succeeds', async () => {
     const u = await createUser(h);
@@ -403,7 +425,7 @@ describe('7. wallet withdraw (move to salary)', () => {
     await payIn(u, 100_000);
     expect(await balance(accountCode.wallet(u.user.id, w))).toBe(70_000);
 
-    const rs = await Promise.all([api(h, u).post(`/wallets/${w}/withdraw`, { amountKobo: 50_000 }), api(h, u).post(`/wallets/${w}/withdraw`, { amountKobo: 40_000 })]);
+    const rs = await Promise.all([withdraw(u, w, 50_000), withdraw(u, w, 40_000)]);
     const ok = rs.filter((r) => r.status === 200);
     const refused = rs.filter((r) => r.status !== 200);
     expect(ok).toHaveLength(1);
@@ -420,12 +442,35 @@ describe('7. wallet withdraw (move to salary)', () => {
     const w = await createWallet(u, 'Small change');
     await createRule(u, { name: 'Small change', destinationType: 'WALLET', destinationId: w, method: 'FIXED', value: 1_000, priority: 1 });
     await payIn(u, 1_000);
-    const rs = await Promise.all(Array.from({ length: 15 }, () => api(h, u).post(`/wallets/${w}/withdraw`, { amountKobo: 100 })));
+    const rs = await Promise.all(Array.from({ length: 15 }, () => withdraw(u, w, 100)));
     const ok = rs.filter((r) => r.status === 200).length;
     for (const r of rs) if (r.status !== 200) expect(r.body.code, JSON.stringify(r.body)).toBe('INSUFFICIENT_FUNDS');
     expect(ok).toBe(10);
     expect(await balance(accountCode.wallet(u.user.id, w))).toBe(0);
     expect(await h.ds.query(`SELECT count(*)::int AS n FROM wallet_withdrawals WHERE wallet_id = $1`, [w])).toEqual([{ n: 10 }]);
+  });
+
+  it('withdraw: the same Idempotency-Key replays, never moves money twice, and refuses a different amount', async () => {
+    const u = await createUser(h);
+    const w = await createWallet(u, 'Replay');
+    await createRule(u, { name: 'Replay', destinationType: 'WALLET', destinationId: w, method: 'FIXED', value: 1_000, priority: 1 });
+    await payIn(u, 1_000);
+    const key = randomUUID();
+    const rs = await Promise.all(Array.from({ length: 5 }, () => withdraw(u, w, 300, key)));
+    const ok = rs.filter((r) => r.status === 200);
+    for (const r of rs) if (r.status !== 200) expect(r.body.code).toBe('IN_PROGRESS');
+    expect(ok.length).toBeGreaterThanOrEqual(1);
+    expect(new Set(ok.map((r) => r.body.transactionId)).size).toBe(1);
+    const again = await withdraw(u, w, 300, key);
+    expect(again.status).toBe(200);
+    expect(again.body.transactionId).toBe(ok[0]!.body.transactionId);
+    expect(await balance(accountCode.wallet(u.user.id, w))).toBe(700);
+    const other = await withdraw(u, w, 200, key);
+    expect(other.status).toBe(422);
+    expect(other.body.code).toBe('IDEMPOTENCY_KEY_REUSED');
+    const missing = await api(h, u).post(`/wallets/${w}/withdraw`, { amountKobo: 100 });
+    expect(missing.status).toBe(400);
+    expect(await balance(accountCode.wallet(u.user.id, w))).toBe(700);
   });
 
   it('two withdrawals from one wallet in the same millisecond both succeed (no reference collision)', async () => {
@@ -435,8 +480,8 @@ describe('7. wallet withdraw (move to salary)', () => {
     await payIn(u, 1_000);
     const frozen = vi.spyOn(Date, 'now').mockReturnValue(1_797_000_000_000);
     try {
-      const first = await api(h, u).post(`/wallets/${w}/withdraw`, { amountKobo: 100 });
-      const second = await api(h, u).post(`/wallets/${w}/withdraw`, { amountKobo: 100 });
+      const first = await withdraw(u, w, 100);
+      const second = await withdraw(u, w, 100);
       expect(first.status, JSON.stringify(first.body)).toBe(200);
       expect(second.status, JSON.stringify(second.body)).toBe(200);
     } finally {
@@ -459,7 +504,7 @@ describe('8. KYC gate (server side)', () => {
     const run = await runNow(u);
     expect(run.status).toBe(403);
     expect(run.body.code).toBe('KYC_REQUIRED');
-    const wd = await api(h, u).post(`/wallets/${w}/withdraw`, { amountKobo: 100 });
+    const wd = await withdraw(u, w, 100);
     expect(wd.status).toBe(403);
     expect(wd.body.code).toBe('KYC_REQUIRED');
     expect(await h.ds.query(`SELECT status FROM split_rules WHERE id = $1`, [rule.id])).toEqual([{ status: 'DRAFT' }]);
@@ -473,7 +518,7 @@ describe('8. KYC gate (server side)', () => {
     expect(await balance(accountCode.wallet(u.user.id, w))).toBe(5_000);
 
     await h.ds.getRepository(User).update({ id: u.user.id }, { kycStatus: 'REVERIFICATION_REQUIRED' });
-    const wd = await api(h, u).post(`/wallets/${w}/withdraw`, { amountKobo: 1_000 });
+    const wd = await withdraw(u, w, 1_000);
     expect(wd.status).toBe(403);
     expect((await runNow(u)).status).toBe(403);
     expect(await balance(accountCode.wallet(u.user.id, w))).toBe(5_000);

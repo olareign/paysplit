@@ -3,8 +3,8 @@ import { ApiTags } from '@nestjs/swagger';
 import { SkipThrottle, Throttle } from '@nestjs/throttler';
 import { listQuerySchema, ruleSchema } from '@paysplit/contracts';
 import { z } from 'zod';
-import { AppError } from '../../common/errors';
 import { ZodPipe } from '../../common/zod.pipe';
+import { requireIdempotencyKey } from '../../core/idempotency';
 import type { User } from '../../entities';
 import { AuthedRequest, CurrentUser, Public, SkipCsrf } from '../auth/decorators';
 import { EventsService } from './events.service';
@@ -45,8 +45,7 @@ export class SplitsController {
   }
   @Throttle({ default: { limit: 5, ttl: 60_000 } }) @HttpCode(200) @Post('splits/run-now')
   runNow(@CurrentUser() u: User, @Headers('idempotency-key') key: string | undefined) {
-    if (!key || !/^[A-Za-z0-9-]{8,100}$/.test(key)) throw new AppError('IDEMPOTENCY_KEY_REQUIRED', 'Missing Idempotency-Key header.', 400);
-    return this.splits.runNow(u, key);
+    return this.splits.runNow(u, requireIdempotencyKey(key));
   }
   @Get('splits/runs') runs(@CurrentUser() u: User, @Query(new ZodPipe(listQuerySchema)) q: z.infer<typeof listQuerySchema>) {
     return this.splits.listRuns(u.id, q.page, q.pageSize);

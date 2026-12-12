@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import useSWR from 'swr';
-import { api, ApiError, errorMessage, fetcher } from '@/lib/api';
+import { api, ApiError, errorMessage, fetcher, newIdempotencyKey } from '@/lib/api';
 import { catLabel } from '@/lib/categories';
 import type { Beneficiary, Wallet } from '@/lib/types';
 import { useForm } from '@/lib/use-form';
@@ -776,6 +776,8 @@ function MoveModal({ wallet, onClose, onMoved }: { wallet: Wallet; onClose: () =
   const f = useForm(walletWithdrawSchema);
   const [amount, setAmount] = useState('');
   const kobo = amount ? Math.round(Number(amount.replace(/[,\s]/g, '')) * 100) : null;
+  // One key per amount: a double click or a retry after a network drop replays instead of moving twice.
+  const key = useRef<{ kobo: number | null; value: string } | null>(null);
   return (
     <Modal title="Move to Salary Account" onClose={onClose}>
       <form
@@ -783,7 +785,9 @@ function MoveModal({ wallet, onClose, onMoved }: { wallet: Wallet; onClose: () =
         onSubmit={async (e) => {
           e.preventDefault();
           if (kobo && kobo > 0 && kobo <= wallet.balanceKobo && !(await confirm({ title: 'Move money to your salary account?', fields: [{ label: 'From', value: wallet.name }, { label: 'Amount', value: formatNaira(kobo) }], confirmLabel: 'Move money' }))) return;
-          const ok = await f.submit({ amountKobo: kobo }, (d) => api(`/wallets/${wallet.id}/withdraw`, { method: 'POST', body: d }));
+          if (key.current?.kobo !== kobo) key.current = { kobo, value: newIdempotencyKey() };
+          const idem = key.current.value;
+          const ok = await f.submit({ amountKobo: kobo }, (d) => api(`/wallets/${wallet.id}/withdraw`, { method: 'POST', body: d, headers: { 'Idempotency-Key': idem } }));
           if (ok === undefined) return;
           toast('ok', `${formatNaira(kobo!)} moved to your salary account`);
           onMoved();

@@ -15,6 +15,7 @@ import { AuthModule } from './modules/auth/auth.module';
 import { DestinationsModule } from './modules/destinations/destinations.module';
 import { OnboardingModule } from './modules/onboarding/onboarding.module';
 import { SplitsModule } from './modules/splits/splits.module';
+import { SupportModule } from './modules/support/support.module';
 
 const REDACT = ['req.headers.cookie', 'req.headers.authorization', 'req.headers["x-paystack-signature"]', 'res.headers["set-cookie"]'];
 
@@ -40,6 +41,7 @@ export class AppModule {
         DestinationsModule,
         SplitsModule,
         ActivityModule,
+        SupportModule,
         AdminModule,
       ],
       controllers: [HealthController],

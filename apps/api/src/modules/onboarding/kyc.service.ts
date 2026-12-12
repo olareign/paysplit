@@ -2,7 +2,7 @@ import { decodeAvatar } from './avatar';
 import { Inject, Injectable } from '@nestjs/common';
 import type { KycIdentityInput, KycStatus } from '@paysplit/contracts';
 import { AppError } from '../../common/errors';
-import { decrypt, encrypt } from '../../common/crypto';
+import { decrypt, encrypt, idFingerprint } from '../../common/crypto';
 import { ENV, Env } from '../../config/env';
 import { AuditService } from '../../core/audit.service';
 import { JOB, JobsService } from '../../core/jobs.service';
@@ -10,9 +10,12 @@ import { NotificationsService } from '../../core/notifications.service';
 import { ProvidersService } from '../../core/providers.service';
 import { TxService } from '../../core/tx.service';
 import { KycCheck, User } from '../../entities';
+import { In, MoreThan, Not } from 'typeorm';
 import { ProviderError } from '../../providers/ports';
 
 const SELFIE_CONFIDENCE = 70;
+/** Identity lookups are paid provider calls: cap them per account per day. */
+export const KYC_ATTEMPTS_PER_DAY = 5;
 const norm = (s: string) => s.normalize('NFKD').replace(/[^a-z]/gi, '').toLowerCase();
 
 /** The id record matches when both registered names appear among the names on the record (any order). */
@@ -56,7 +59,20 @@ export class KycService {
     if (!user.phoneNumber) throw new AppError('PROFILE_INCOMPLETE', 'Add your country and phone number first.', 409);
     if (user.kycStatus === 'APPROVED') throw new AppError('ALREADY_VERIFIED', 'Your identity is already verified.', 409);
     if (user.kycStatus === 'REJECTED') throw new AppError('KYC_REJECTED', 'Your verification was declined. Contact support to review it.', 409);
+    if (user.kycStatus === 'PENDING_REVIEW')
+      throw new AppError('KYC_IN_REVIEW', 'Your verification is being reviewed. We will email you when it is done.', 409);
+    const checks = this.tx.manager.getRepository(KycCheck);
+    const recent = await checks.count({ where: { userId: user.id, createdAt: MoreThan(new Date(Date.now() - 86_400_000)) } });
+    if (recent >= KYC_ATTEMPTS_PER_DAY)
+      throw new AppError('KYC_TOO_MANY_ATTEMPTS', 'You have tried to verify too many times today. Please try again tomorrow.', 429);
     const provider = this.providers.verificationFor(user);
+    // A sandbox test number is shared by every tester, so it gets no fingerprint and skips the one-ID rule.
+    const sharedTestId = provider.isSharedTestId?.(input.idType, input.idNumber) ?? false;
+    const idHash = sharedTestId ? null : idFingerprint(input.idType, input.idNumber, this.env.DATA_ENCRYPTION_KEY);
+    if (idHash && (await checks.exist({ where: { idHash, userId: Not(user.id), status: In(['APPROVED', 'IN_PROGRESS', 'PENDING_REVIEW']) } })))
+      throw new AppError('ID_ALREADY_USED', 'This ID is already linked to another PaySplit account. Contact support if this is your ID.', 409, {
+        idNumber: 'Already linked to another account',
+      });
     const record = await provider.lookupIdentity(input.idType, input.idNumber).catch((e) => this.providerFail(e));
     // The noop adapter deliberately returns no personal data. Treat it as a successful
     // local identity check; comparing its empty names would incorrectly reject every
@@ -70,6 +86,7 @@ export class KycService {
         idType: input.idType,
         idLast4: input.idNumber.slice(-4),
         idNumberEnc: matched ? encrypt(input.idNumber, this.env.DATA_ENCRYPTION_KEY) : null,
+        idHash,
         providerRef: record.providerRef,
         status,
         reason: matched ? null : 'The name on this ID does not match your account name.',
@@ -78,7 +95,7 @@ export class KycService {
       await this.audit.log({ actorId: user.id, userId: user.id, action: 'kyc.identity_submitted', meta: { idType: input.idType, matched } }, m);
     });
     if (!matched)
-      throw new AppError('NAME_MISMATCH', 'The name on this ID does not match your account name. Check the number, or update your name in Settings.', 422, {
+      throw new AppError('NAME_MISMATCH', 'The name on this ID does not match your account name. Check the number. If your name is spelled differently on your ID, contact support from Settings.', 422, {
         idNumber: 'Name on this ID does not match',
       });
     return this.status({ ...user, kycStatus: status } as User);
