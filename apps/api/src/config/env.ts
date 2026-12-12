@@ -4,7 +4,8 @@ const bool = z.enum(['true', 'false']).default('false').transform((v) => v === '
 
 const envSchema = z
   .object({
-    APP_ENV: z.enum(['local', 'test', 'staging', 'production']).default('local'),
+    // No default: a deploy that forgets APP_ENV must not silently run with local (insecure) settings.
+    APP_ENV: z.enum(['local', 'test', 'staging', 'production']),
     PORT: z.coerce.number().default(4100),
     DATABASE_URL: z.string().url(),
     DATABASE_SSL: bool,
@@ -35,6 +36,8 @@ const envSchema = z
   .superRefine((env, ctx) => {
     if (env.PAYMENT_PROVIDER === 'paystack' && !env.PAYSTACK_SECRET_KEY)
       ctx.addIssue({ code: 'custom', path: ['PAYSTACK_SECRET_KEY'], message: 'required when PAYMENT_PROVIDER=paystack' });
+    if (env.KYC_PROVIDER === 'dojah' && (!env.DOJAH_APP_ID || !env.DOJAH_SECRET_KEY))
+      ctx.addIssue({ code: 'custom', path: ['DOJAH_SECRET_KEY'], message: 'DOJAH_APP_ID and DOJAH_SECRET_KEY are required when KYC_PROVIDER=dojah' });
     if (env.MAIL_PROVIDER === 'resend' && !env.RESEND_API_KEY)
       ctx.addIssue({ code: 'custom', path: ['RESEND_API_KEY'], message: 'required when MAIL_PROVIDER=resend' });
     if (env.APP_ENV === 'production') {

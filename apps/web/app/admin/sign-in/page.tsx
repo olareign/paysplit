@@ -1,5 +1,6 @@
 'use client';
 import { loginSchema } from '@paysplit/contracts';
+import Link from 'next/link';
 import { useState } from 'react';
 import { Logo } from '@/components/logo';
 import { Banner, Button, Input, PasswordInput } from '@/components/ui';
@@ -28,6 +29,10 @@ export default function AdminSignIn() {
         <Button type="submit" block busy={f.busy}>
           Sign in
         </Button>
+        {/* FR-29: admins reset their password through the same one-time-code flow as everyone else. */}
+        <Link href="/auth/forgot" className="block py-2 text-center text-sm text-[#33a7f5] underline-offset-2 hover:underline">
+          Forgot password?
+        </Link>
       </form>
     </div>
   );

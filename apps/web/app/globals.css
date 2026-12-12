@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@custom-variant desk (@media (min-width: 1024px) and (orientation: landscape));
 
 /* One set of colour tokens, light and dark. Accent and layout follow the PaySplit Figma. */
 :root {

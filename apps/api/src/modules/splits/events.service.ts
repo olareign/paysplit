@@ -111,7 +111,7 @@ export class EventsService implements OnModuleInit {
           break;
         case 'transfer.failed':
         case 'transfer.reversed':
-          await this.transfers.apply(evt.reference, { state: 'failed', providerRef: null, reason: evt.reason ?? (evt.type === 'transfer.reversed' ? 'Transfer reversed by the bank' : 'Transfer failed') }, 'webhook');
+          await this.transfers.apply(evt.reference, { state: 'failed', providerRef: null, reason: evt.reason ?? (evt.type === 'transfer.reversed' ? 'Transfer reversed by the bank' : 'Transfer failed'), reversed: evt.type === 'transfer.reversed' }, 'webhook');
           break;
         case 'collection_account.assigned':
           await this.accounts.markAssigned(evt.customerRef, { accountNumber: evt.accountNumber, accountName: evt.accountName, bankName: evt.bankName });

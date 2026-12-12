@@ -62,8 +62,9 @@ export class TransfersService implements OnModuleInit {
         return false;
       }
       if (t.status === 'SUCCESS' || t.status === 'FAILED' || t.status === 'REVERSED') {
-        // A reversal after success still has to put the money back.
-        if (!(t.status === 'SUCCESS' && source === 'webhook' && outcome.state === 'failed')) return false;
+        // Only an explicit reversal can undo a success; a late or out-of-order "failed" event must not
+        // refund money that was actually paid out.
+        if (!(t.status === 'SUCCESS' && source === 'webhook' && outcome.state === 'failed' && outcome.reversed)) return false;
       }
       const providerRef = 'providerRef' in outcome ? outcome.providerRef : null;
       switch (outcome.state) {
@@ -93,7 +94,10 @@ export class TransfersService implements OnModuleInit {
         case 'not_found':
           // The provider never received it: safe to send again with the same reference.
           if (t.attempts >= MAX_ATTEMPTS) {
-            await this.fail(m, after, t, 'Could not reach the payment provider after several attempts', 'FAILED');
+            // The provider may still settle an earlier attempt, so do not refund automatically (that could
+            // pay twice). Keep it unconfirmed and keep checking; support resolves it from the admin console.
+            await m.getRepository(Transfer).update({ id: t.id }, { status: 'UNCONFIRMED', failureReason: 'Held for review: provider has no record after several attempts', nextCheckAt: minutes(60) });
+            await m.getRepository(LedgerTransaction).update({ id: t.ledgerTransactionId }, { status: 'RETRYING' });
             break;
           }
           await m.getRepository(Transfer).update({ id: t.id }, { status: 'PENDING', nextCheckAt: null });

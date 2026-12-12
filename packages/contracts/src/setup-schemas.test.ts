@@ -23,3 +23,13 @@ describe('setup checklist fields', () => {
     expect(walletSchema.parse({ name: 'Rent', category: 'RENT' }).color).toBeUndefined();
   });
 });
+
+describe('statement date filters', () => {
+  it('accepts a real date and rejects impossible ones instead of failing in the database', async () => {
+    const { calendarDate } = await import('./schemas');
+    expect(calendarDate.safeParse('2028-02-29').success).toBe(true);
+    expect(calendarDate.safeParse('2026-02-31').success).toBe(false);
+    expect(calendarDate.safeParse('2026-13-01').success).toBe(false);
+    expect(calendarDate.safeParse('26-1-1').success).toBe(false);
+  });
+});
