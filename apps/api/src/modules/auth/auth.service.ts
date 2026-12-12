@@ -165,7 +165,7 @@ export class AuthService {
           userId: user.id,
           kind: 'NEW_LOGIN',
           title: 'New sign-in to your account',
-          body: `We noticed a sign-in from ${meta.userAgent?.slice(0, 80) ?? 'a new device'}. If this was not you, reset your password now.`,
+          body: `We noticed a sign-in from ${meta.userAgent ? describeAgent(meta.userAgent) : 'a new device'}. If this was not you, reset your password now.`,
           link: '/settings',
         });
     });
