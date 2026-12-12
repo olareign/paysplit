@@ -8,6 +8,7 @@ import helmet from 'helmet';
 import { Logger } from 'nestjs-pino';
 import { z } from 'zod';
 import { AppModule } from './app.module';
+import { proxyClientIp } from './common/proxy-client-ip';
 import { Env } from './config/env';
 
 /** Shared by main.ts and the e2e tests so both run the exact same app. */
@@ -15,6 +16,7 @@ export async function createApp(env: Env): Promise<INestApplication> {
   const app = await NestFactory.create<NestExpressApplication>(AppModule.forRoot(env), { rawBody: true, bufferLogs: true });
   app.useLogger(app.get(Logger));
   app.set('trust proxy', 1); // behind one proxy (Render / the web host); only the last hop is trusted
+  app.use(proxyClientIp(env.PROXY_SECRET));
   app.use(helmet());
   app.use(cookieParser());
   app.enableCors({ origin: env.WEB_ORIGIN, credentials: true });

@@ -18,6 +18,8 @@ const envSchema = z
     ADMIN_EMAIL: z.string().email().optional(),
     ADMIN_PASSWORD: z.string().min(12).optional(),
     COOKIE_DOMAIN: z.string().optional(),
+    /** Shared with the web host so the API can trust the visitor address it forwards (see proxy-client-ip.ts). */
+    PROXY_SECRET: z.string().min(32, 'PROXY_SECRET must be at least 32 characters').optional(),
     PAYMENT_PROVIDER: z.enum(['paystack', 'noop']).default('paystack'),
     PAYSTACK_SECRET_KEY: z.string().optional(),
     PAYSTACK_PREFERRED_BANK: z.string().default('test-bank'),
