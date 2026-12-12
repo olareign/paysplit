@@ -51,6 +51,6 @@ export class AdminController {
   }
   @HttpCode(200) @Post('test-pay-in')
   payIn(@CurrentUser() a: User, @Body(new ZodPipe(adminTestPayInSchema)) b: z.infer<typeof adminTestPayInSchema>, @ClientIp() ip: string | null) {
-    return this.svc.testPayIn(a, b, this.env.APP_ENV, ip);
+    return this.svc.testPayIn(a, b, this.env.APP_ENV, ip, Boolean(this.env.PAYSTACK_SECRET_KEY?.startsWith('sk_live_')));
   }
 }
