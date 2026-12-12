@@ -8,7 +8,8 @@ import { api, ApiError } from '@/lib/api';
 import { useForm } from '@/lib/use-form';
 
 /** Only allow same-site relative return paths. */
-const safeNext = (n: string | null) => (n && n.startsWith('/') && !n.startsWith('//') ? n : '/dashboard');
+// Local paths only: browsers treat "/\host" like "//host", so backslashes and control characters are refused too.
+const safeNext = (n: string | null) => (n && /^\/(?![/\\])[^\\\u0000-\u001f]*$/.test(n) ? n : '/dashboard');
 
 /** Figma "Modal" 6016:25416 — Welcome back! */
 function SignIn() {
