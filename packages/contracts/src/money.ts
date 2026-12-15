@@ -18,6 +18,15 @@ export function parseNairaToKobo(input: string): number | null {
   return Number.isSafeInteger(kobo) ? kobo : null;
 }
 
+/**
+ * A wallet's savings target from the form: null when "No Targeted Amount" is ticked or the box is blank,
+ * kobo when the amount reads cleanly, and NaN when it doesn't, so validation can ask for a proper amount.
+ */
+export function walletTargetKobo(noTarget: boolean, input: string): number | null {
+  if (noTarget || !input.trim()) return null;
+  return parseNairaToKobo(input) ?? NaN;
+}
+
 /** Percentage stored as basis points (1% = 100). Always rounds down so we never allocate more than the salary. */
 export function percentOf(baseKobo: number, basisPoints: number): number {
   return Math.floor((baseKobo * basisPoints) / 10_000);

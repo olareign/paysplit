@@ -1,5 +1,5 @@
 'use client';
-import { BENEFICIARY_CATEGORIES, beneficiarySchema, formatNaira, WALLET_CATEGORIES, WALLET_COLORS, walletSchema, walletWithdrawSchema, type WalletColor } from '@paysplit/contracts';
+import { BENEFICIARY_CATEGORIES, beneficiarySchema, formatNaira, WALLET_CATEGORIES, WALLET_COLORS, walletSchema, walletTargetKobo, walletWithdrawSchema, type WalletColor } from '@paysplit/contracts';
 import clsx from 'clsx';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -572,8 +572,8 @@ export function WalletModal({ initial, onClose, onSaved }: { initial?: Wallet; o
   const [v, setV] = useState({ name: initial?.name ?? '', category: initial?.category ?? 'EMERGENCY', color: (initial?.color ?? 'GREEN') as WalletColor, target: initial?.targetKobo ? String(initial.targetKobo / 100) : '', noTarget: initial ? !initial.targetKobo : false });
 
   async function save(thenRule: boolean) {
-    const targetKobo = v.noTarget || !v.target ? null : Math.round(Number(v.target.replace(/[,\s]/g, '')) * 100);
-    const w = await f.submit({ name: v.name, category: v.category, color: v.color, targetKobo: Number.isFinite(targetKobo) ? targetKobo : NaN, description: initial?.description ?? null }, (d) => api<Wallet>(initial ? `/wallets/${initial.id}` : '/wallets', { method: initial ? 'PATCH' : 'POST', body: d }));
+    const targetKobo = walletTargetKobo(v.noTarget, v.target);
+    const w = await f.submit({ name: v.name, category: v.category, color: v.color, targetKobo, description: initial?.description ?? null }, (d) => api<Wallet>(initial ? `/wallets/${initial.id}` : '/wallets', { method: initial ? 'PATCH' : 'POST', body: d }));
     if (w === undefined) return;
     toast('ok', initial ? 'Wallet updated' : 'Wallet created');
     mutate();

@@ -104,7 +104,14 @@ export const kycLivenessSchema = z.object({
 export const walletSchema = z.object({
   name,
   category: z.enum(WALLET_CATEGORIES),
-  targetKobo: kobo.nullable().optional(),
+  // Null means "no target". A typed amount that isn't a number arrives as NaN and gets a plain message.
+  targetKobo: z
+    .number({ message: 'Enter the target in naira, for example 1,500,000, or tick No Targeted Amount.' })
+    .int()
+    .positive('The target must be more than ₦0.')
+    .max(1_000_000_000_00, 'The target is too large.')
+    .nullable()
+    .optional(),
   description: z.string().trim().max(500).nullable().optional(),
   color: z.enum(WALLET_COLORS).nullable().optional(),
 });
