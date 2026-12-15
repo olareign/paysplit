@@ -179,20 +179,21 @@ export class AdminService {
   /**
    * FR-31: a test salary pay-in that goes through the same provider-event pipeline as a real webhook,
    * clearly labelled as ADMIN_TEST. Refused outside test/staging so it can never mint money in production.
+   *
+   * It credits the user by id, not through their dedicated account number, so it works before a salary
+   * account has been assigned. The event, split and ledger steps are the same as for a real bank credit;
+   * only the account-number-to-user match is skipped (real webhooks still use it).
    */
   async testPayIn(admin: User, input: { userId: string; amountKobo: number; narration?: string }, appEnv: string, ip: string | null, liveKeys = false) {
     if (appEnv === 'production') throw new AppError('NOT_ALLOWED', 'Test pay-ins are disabled in production.', 403);
     // Minted test salary could otherwise be paid out as real money through a live payment key.
     if (liveKeys) throw new AppError('NOT_ALLOWED', 'Test pay-ins are disabled while live payment keys are configured.', 403);
     await this.assertInScope(admin, input.userId);
-    const account = await this.tx.manager.getRepository(CollectionAccount).findOneBy({ userId: input.userId });
-    if (!account || account.status !== 'ACTIVE' || !account.providerCustomerCode)
-      throw new AppError('NO_COLLECTION_ACCOUNT', 'This user does not have an active salary account yet.', 409);
     const eventKey = `admin-test:${randomUUID()}`;
     const eventId = await this.events.store('admin-test', eventKey, 'collection.received', {
       type: 'collection.received',
       eventKey,
-      customerRef: account.providerCustomerCode,
+      userId: input.userId,
       amountKobo: input.amountKobo,
       senderName: input.narration?.trim() || 'Test employer (admin pay-in)',
       occurredAt: new Date().toISOString(),
