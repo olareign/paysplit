@@ -54,6 +54,10 @@ split run ── rules in priority order ──► wallet credit   (ledger only)
 - **Ports and adapters.** Payments, KYC and mail sit behind interfaces in `apps/api/src/providers/ports.ts`: Paystack, Dojah and Resend in production, and `noop`/`log` adapters locally. Config is validated at start-up, and production refuses `noop` providers and test keys.
 - **Sessions.** The API token lives in an httpOnly cookie. The Next.js app calls the API from the server through `/api/*`, so the browser never holds the token. The session row is checked on every request.
 
+## Tool choice
+
+The tools, sandboxes, platforms and frameworks used, and why: [TOOL-CHOICE.md](TOOL-CHOICE.md).
+
 ## Repository layout
 
 ```
