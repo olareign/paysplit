@@ -10,7 +10,7 @@ Payments and KYC run against **Paystack test mode** and the **Dojah sandbox**. N
 
 ## Demo video
 
-Watch the PaySplit demo: https://drive.google.com/drive/project/1B9iizi6dSHZ2iuJ1XcoqwpcB6hAxggo?usp=sharing
+Watch the PaySplit demo: https://drive.google.com/file/d/1Rxfa7QFBsi_0kIIorhBCel7ldftwYQCL/view?usp=sharing
 
 ![Landing page](.github/screenshots/landing.jpg)
 
