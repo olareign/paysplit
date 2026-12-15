@@ -320,6 +320,10 @@ export class SplitService implements OnModuleInit {
   }
 
   async refreshRun(m: EntityManager, runId: string) {
+    // Payouts of one run settle in separate transactions. Without this lock each one recounts before the
+    // others commit, still sees them pending, and the run is left on PENDING for good. Waiting here makes
+    // the later transaction recount after the earlier one commits (READ COMMITTED takes a fresh snapshot).
+    await m.query(`SELECT id FROM split_runs WHERE id = $1 FOR UPDATE`, [runId]);
     const status = await this.computeRunStatus(m, runId);
     const r = await m.query(
       `SELECT COALESCE(SUM(amount_kobo) FILTER (WHERE status IN ('SUCCESS','PENDING')),0)::bigint AS a FROM split_run_items WHERE run_id = $1`,

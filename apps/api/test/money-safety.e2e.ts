@@ -581,3 +581,24 @@ describe('4. ledger invariants after all scenarios', () => {
     expect(await h.ds.query(`SELECT t.id FROM transfers t GROUP BY t.id HAVING (SELECT count(*) FROM ledger_transactions l WHERE l.transfer_id = t.id AND l.kind = 'TRANSFER_REVERSAL') > 1`)).toEqual([]);
   });
 });
+
+// ---------- 9. run status when payouts settle together ----------
+
+describe('9. split run status under concurrent settlement', () => {
+  it('payouts of one run confirming at the same moment still finish the run (never stuck on PENDING)', async () => {
+    const u = await createUser(h);
+    for (let i = 0; i < 6; i++) {
+      const b = await createBeneficiary(u, `Payee ${i}`);
+      await createRule(u, { name: `Payee ${i}`, destinationType: 'BENEFICIARY', destinationId: b, method: 'FIXED', value: 1_000, priority: 1 });
+    }
+    const payment = await payIn(u, 6_000);
+    const transfers = await transfersOf(u.user.id);
+    expect(transfers).toHaveLength(6);
+    const svc = h.app.get(TransfersService);
+    // Each confirmation runs in its own transaction, as the job worker (concurrency 5) and webhooks do.
+    await Promise.all(transfers.map((t) => svc.apply(t.reference, { state: 'success', providerRef: `TRF_${t.reference}` }, 'webhook')));
+    const [run] = await runsFor(payment.id);
+    expect(run!.status).toBe('SUCCESSFUL');
+    expect(run!.completedAt).not.toBeNull();
+  });
+});
