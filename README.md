@@ -8,6 +8,10 @@ PaySplit splits a salary the moment it lands. Each user gets a dedicated bank ac
 
 Payments and KYC run against **Paystack test mode** and the **Dojah sandbox**. No real money moves.
 
+## Demo video
+
+Watch the PaySplit demo: https://drive.google.com/drive/project/1B9iizi6dSHZ2iuJ1XcoqwpcB6hAxggo?usp=sharing
+
 ![Landing page](.github/screenshots/landing.jpg)
 
 ## Screens
