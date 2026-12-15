@@ -81,9 +81,9 @@ export class EventsService implements OnModuleInit {
     try {
       switch (evt.type) {
         case 'collection.received': {
-          const acc = await this.tx.manager.getRepository(CollectionAccount).findOneBy({ providerCustomerCode: evt.customerRef });
-          if (!acc) {
-            await this.finish(e.id, `No collection account for customer ${evt.customerRef}`);
+          const target = await this.payInUser(e, evt.customerRef);
+          if ('error' in target) {
+            await this.finish(e.id, target.error);
             return;
           }
           if (!Number.isSafeInteger(evt.amountKobo) || evt.amountKobo <= 0) {
@@ -94,7 +94,7 @@ export class EventsService implements OnModuleInit {
             // Claim the event inside the same transaction as the money, so it is booked exactly once.
             const claimed = await m.query(`UPDATE provider_events SET processed_at = now() WHERE id = $1 AND processed_at IS NULL RETURNING id`, [e.id]);
             if (!returnedRows(claimed).length) return;
-            const user = await m.getRepository(User).findOneByOrFail({ id: acc.userId });
+            const user = await m.getRepository(User).findOneByOrFail({ id: target.userId });
             await this.splits.recordPayIn(m, after, {
               userId: user.id,
               amountKobo: evt.amountKobo,
@@ -128,6 +128,21 @@ export class EventsService implements OnModuleInit {
       this.logger.error(`event ${e.id} failed: ${err instanceof Error ? err.message : err}`);
       throw err; // retried by the queue
     }
+  }
+
+  /**
+   * Who a salary credit belongs to. A bank credit is matched by the provider customer behind the
+   * dedicated account. An admin test pay-in names the user directly (only events this app stored
+   * itself as 'admin-test' can do that; signed webhooks never carry a user id).
+   */
+  private async payInUser(e: ProviderEvent, customerRef: string | undefined): Promise<{ userId: string } | { error: string }> {
+    const directUserId = e.provider === 'admin-test' ? (e.payload as { userId?: unknown }).userId : undefined;
+    if (typeof directUserId === 'string') {
+      const exists = await this.tx.manager.getRepository(User).existsBy({ id: directUserId });
+      return exists ? { userId: directUserId } : { error: `No user ${directUserId}` };
+    }
+    const acc = customerRef ? await this.tx.manager.getRepository(CollectionAccount).findOneBy({ providerCustomerCode: customerRef }) : null;
+    return acc ? { userId: acc.userId } : { error: `No collection account for customer ${customerRef}` };
   }
 
   private async finish(id: string, error: string | null) {

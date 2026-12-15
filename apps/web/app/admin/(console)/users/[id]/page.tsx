@@ -124,7 +124,7 @@ export default function AdminUser({ params }: { params: Promise<{ id: string }> 
       </div>
       <Card id="pay-in" className="scroll-mt-[80px]">
         <h2 className="font-semibold">Test salary pay-in</h2>
-        <p className="text-sm text-muted">Sends a labelled test payment through the same webhook pipeline as a real bank credit. Disabled in production.</p>
+        <p className="text-sm text-muted">Credits this user directly and runs the same event, split and ledger steps as a real bank credit. Works before a salary account number is assigned. Disabled in production and with live payment keys.</p>
         <form
           noValidate
           className="mt-4 grid gap-3 sm:grid-cols-3"
@@ -143,7 +143,7 @@ export default function AdminUser({ params }: { params: Promise<{ id: string }> 
           <MoneyInput key={String(payIn.amountKobo === null)} label="Amount" placeholder="850000.00" valueKobo={payIn.amountKobo} onKobo={(k) => setPayIn({ ...payIn, amountKobo: k })} error={pf.fieldErrors.amountKobo} />
           <Input label="Sender name (optional)" placeholder="Test employer" maxLength={100} value={payIn.narration} onChange={(e) => setPayIn({ ...payIn, narration: e.target.value })} />
           <div className="flex items-end">
-            <Button type="submit" block busy={pf.busy} disabled={d.collectionAccount?.status !== 'ACTIVE'}>
+            <Button type="submit" block busy={pf.busy}>
               Send test pay-in
             </Button>
           </div>
